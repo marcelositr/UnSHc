@@ -49,7 +49,7 @@ VERSION="0.9.0-dev"
 OBJDUMP=`which objdump`
 GREP=`which grep`
 CUT=`which cut`
-SHRED=`which shred`
+RM=`which rm`
 UNIQ=`which uniq`
 SORT=`which sort`
 GCC=`which gcc`
@@ -61,12 +61,26 @@ HEAD=`which head`
 TAIL=`which tail`
 
 BINARY=""
-TMPBINARY=$(mktemp /tmp/XXXXXX)
+WORKDIR=$(mktemp -d "${TMPDIR:-/tmp}/unshc.XXXXXX") || {
+        echo "[-] Error, cannot create private temporary directory" >&2
+        exit 1
+}
+TMPBINARY="$WORKDIR/unshc"
 DUMPFILE=""
 STRINGFILE=""
-CALLFILE=$(mktemp /tmp/XXXXXX)
-CALLADDRFILE=$(mktemp /tmp/XXXXXX)
-CALLSIZEFILE=$(mktemp /tmp/XXXXXX)
+CALLFILE="$WORKDIR/calls.txt"
+CALLADDRFILE="$WORKDIR/call-addresses.txt"
+CALLSIZEFILE="$WORKDIR/call-sizes.txt"
+
+# Remove only files created inside this private directory. User-supplied files
+# are never passed to cleanup.
+function clean(){
+        if [ -n "$WORKDIR" ] && [ -d "$WORKDIR" ]; then
+                "$RM" -rf -- "$WORKDIR"
+        fi
+}
+trap clean EXIT
+trap 'exit 1' HUP INT TERM
 
 declare -A LISTOFCALL
 
@@ -90,15 +104,9 @@ function usage(){
         printf "\t$0 script.sh.x -a 400f9b -d /tmp/dumpfile -s /tmp/strfile -o script_decrypted.sh\n"
 }
 
-# Clean all temp file created for this script
-function clean(){
-        $SHRED -zu -n 1 $DUMPFILE $CALLFILE $CALLADDRFILE $CALLSIZEFILE $STRINGFILE $TMPBINARY ${TMPBINARY}.c >/dev/null 2>&1
-}
-
-# Clean error exit function after cleaning temp file
+# Clean error exit function. EXIT trap performs private-temp cleanup.
 function exit_error(){
-        clean
-        exit 1;
+        exit 1
 }
 
 # Check the availability of basic commands usefull for this script
@@ -113,10 +121,6 @@ function check_binaries() {
         fi
         if [ ! -x ${CUT} ]; then
                 echo "[-] Error, cannot execute or find cut binary"
-                exit_error
-        fi
-        if [ ! -x ${SHRED} ]; then
-                echo "[-] Error, cannot execute or find shred binary"
                 exit_error
         fi
         if [ ! -x ${UNIQ} ]; then
@@ -140,9 +144,19 @@ function check_binaries() {
 # Create dump files of encrypted script
 function generate_dump() {
         # DUMPFILE dump to retrive arc4 address, address and size of each arc4 arguments and pwd
-        $OBJDUMP -D $BINARY > "$DUMPFILE"
+        if [ ! -s "$DUMPFILE" ]; then
+                "$OBJDUMP" -D "$BINARY" > "$DUMPFILE" || {
+                        echo "[-] Error generating object dump" >&2
+                        exit_error
+                }
+        fi
         # STRINGFILE dump to retrieve pwd and arc4 argument
-        $OBJDUMP -s $BINARY > "$STRINGFILE"
+        if [ ! -s "$STRINGFILE" ]; then
+                "$OBJDUMP" -s "$BINARY" > "$STRINGFILE" || {
+                        echo "[-] Error generating string dump" >&2
+                        exit_error
+                }
+        fi
 }
 
 # Find out the most called function. This function is arc4() and there are 14 calls.
@@ -621,10 +635,8 @@ fi
 # Check the availability of each command needed in this script.
 check_binaries
 
-OPTS=$( getopt -o h,a:,d:,s:,o: -l help,arc4:,dumpfile:,stringfile:,outputfile: -- "$@" )
-if [ $? != 0 ]; then
-        exit_error;
-fi
+OPTS=$(getopt -o "ha:d:s:o:" -l help,arc4:,dumpfile:,stringfile:,outputfile: -- "$@") || exit_error
+eval set -- "$OPTS"
 
 while [ "$#" -gt 0 ] ; do
         case "$1" in
@@ -652,7 +664,7 @@ while [ "$#" -gt 0 ] ; do
                         echo "[-] Unknown option: [$1]" >&2;
                         exit_error;;
                 --)
-                        shift;
+                        shift
                         break;;
                 *)
                         echo "[*] Input file name to decrypt [$1]";
@@ -661,24 +673,24 @@ while [ "$#" -gt 0 ] ; do
         esac
 done
 
-if [ ! -e $BINARY ]; then
-        echo "[-] Error, File [$BINARY] not found."
+if [ -z "$BINARY" ] || [ ! -f "$BINARY" ] || [ ! -r "$BINARY" ]; then
+        echo "[-] Error, input file is missing, not regular, or unreadable: [$BINARY]" >&2
         exit_error
 fi
 if [ -z "$DUMPFILE" ]; then
-         DUMPFILE=$(mktemp /tmp/XXXXXX)
+        DUMPFILE="$WORKDIR/objdump.txt"
 else
-        if [ ! -e $DUMPFILE ]; then
-                echo "[-] Object dump file [$DUMPFILE] not found."
-                exit_error;
+        if [ ! -f "$DUMPFILE" ] || [ ! -r "$DUMPFILE" ]; then
+                echo "[-] Object dump file is missing or unreadable: [$DUMPFILE]" >&2
+                exit_error
         fi
 fi
 if [ -z "$STRINGFILE" ]; then
-         STRINGFILE=$(mktemp /tmp/XXXXXX)
+        STRINGFILE="$WORKDIR/strings.txt"
 else
-        if [ ! -e $STRINGFILE ]; then
-                echo "[-] String dump file [$STRINGFILE] not found."
-                exit_error;
+        if [ ! -f "$STRINGFILE" ] || [ ! -r "$STRINGFILE" ]; then
+                echo "[-] String dump file is missing or unreadable: [$STRINGFILE]" >&2
+                exit_error
         fi
 fi
 
@@ -707,19 +719,26 @@ extract_password_from_binary
 generic_file
 
 # Compile C source code to decrypt *.sh.x file
-$GCC -o $TMPBINARY ${TMPBINARY}.c >/dev/null 2>&1
+"$GCC" -o "$TMPBINARY" "${TMPBINARY}.c" >/dev/null 2>&1 || {
+        echo "[-] Error compiling the temporary C source" >&2
+        exit_error
+}
 
 echo "[*] Executing [$TMPBINARY] to decrypt [${BINARY}]"
 
-chmod +x $TMPBINARY
+chmod +x "$TMPBINARY" || exit_error
 if [ -z "$OUTPUTFILE" ]; then
-        echo "[*] Retrieving initial source code in [${BINARY%.sh.x}.sh]"
-        $TMPBINARY > ${BINARY%.sh.x}.sh
-else
-        echo "[*] Retrieving initial source code in [$OUTPUTFILE]"
-        $TMPBINARY > $OUTPUTFILE
+        OUTPUTFILE="${BINARY%.sh.x}.sh"
+fi
+if [ -e "$OUTPUTFILE" ]; then
+        echo "[-] Refusing to overwrite existing output file: [$OUTPUTFILE]" >&2
+        exit_error
+fi
+if ! (set -o noclobber; "$TMPBINARY" > "$OUTPUTFILE"); then
+        echo "[-] Error writing output file: [$OUTPUTFILE]" >&2
+        exit_error
 fi
 
+echo "[*] Retrieving initial source code in [$OUTPUTFILE]"
 echo "[*] All done!"
-clean
 exit 0
