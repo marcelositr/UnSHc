@@ -11,6 +11,11 @@ if ! grep -Fq 'Ambiguous ARC4 argument addresses: more than 14 candidates.' "$SC
 fi
 
 # Password extraction must validate bounded sizes and exact recovered byte counts.
+if ! grep -Fq 'KEY_ADDR=${KEY_ADDR,,}' "$SCRIPT" || ! grep -Fq 'KEY_SIZE=${KEY_SIZE,,}' "$SCRIPT"; then
+        echo "FAIL: password extraction does not normalize hexadecimal operands" >&2
+        exit 1
+fi
+
 for check in 'Extracted password size representation is too large.' \
         'Extracted password size is outside the supported range.' \
         'Extracted password data is incomplete or malformed.' \
