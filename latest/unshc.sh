@@ -65,6 +65,12 @@ HEAD=$(command -v head 2>/dev/null)
 TAIL=$(command -v tail 2>/dev/null)
 
 BINARY=""
+for bootstrap_command in mktemp rm; do
+        if ! command -v "$bootstrap_command" >/dev/null 2>&1; then
+                echo "[-] Error, required command not found: $bootstrap_command" >&2
+                exit 1
+        fi
+done
 TEMP_WORKDIR=$(mktemp -d -- "${TMPDIR:-/tmp}/unshc.XXXXXX") || {
         echo "[-] Error, cannot create private temporary directory" >&2
         exit 1
