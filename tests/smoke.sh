@@ -123,8 +123,18 @@ int main(void)
 
                         if (memcmp(stte, expected, sizeof(stte)) != 0 ||
                                 indx != expected_index || kndx != expected_key_index) {
-                                fprintf(stderr, "key() mismatch at start %u, length %zu\n",
-                                        starts[start], lengths[n]);
+                                for (size_t i = 0; i < sizeof(stte); i++) {
+                                        if (stte[i] != expected[i]) {
+                                                fprintf(stderr,
+                                                        "first state mismatch at %zu: actual=%u expected=%u\n",
+                                                        i, stte[i], expected[i]);
+                                                break;
+                                        }
+                                }
+                                fprintf(stderr,
+                                        "key() mismatch at start %u, length %zu, indx=%u/%u, kndx=%u/%u\n",
+                                        starts[start], lengths[n], indx, expected_index,
+                                        kndx, expected_key_index);
                                 return 1;
                         }
                 }
