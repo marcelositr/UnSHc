@@ -323,7 +323,6 @@ function extract_password_from_binary(){
         KEY_SIZE=""
 
         # Initialize the number of line before CALLADDR to watch
-        # Initialize the number of line before CALLADDR to watch
         i=5
         while [[ ( -z "$KEY_ADDR" ) || ( -z "$KEY_SIZE" ) ]]; do
                 "$GREP" -B "$i" -m 1 "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -v "$CALLADDR" > "$CALLFILE"
