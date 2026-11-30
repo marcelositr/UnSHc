@@ -94,13 +94,18 @@ fi
 BAD_STRINGS="$TEST_TMP/malformed strings.txt"
 BAD_OUTPUT="$TEST_TMP/should not exist.sh"
 printf 'not an objdump string dump\\n' > "$BAD_STRINGS" || exit 1
-if "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$USER_DUMP" --stringfile "$BAD_STRINGS" \\
+if "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$USER_DUMP" --stringfile "$BAD_STRINGS" \
         --outputfile "$BAD_OUTPUT" >"$TEST_TMP/malformed.out" 2>&1; then
         echo "FAIL: malformed string dump was accepted" >&2
         exit 1
 fi
 if [ -e "$BAD_OUTPUT" ]; then
         echo "FAIL: malformed input left a partial output file" >&2
+        exit 1
+fi
+if ! grep -Fq 'Extracted ARC4 argument data is incomplete or malformed.' "$TEST_TMP/malformed.out"; then
+        echo "FAIL: malformed dump did not reach the expected parser validation" >&2
+        cat "$TEST_TMP/malformed.out" >&2
         exit 1
 fi
 
