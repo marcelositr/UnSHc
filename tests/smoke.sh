@@ -109,6 +109,26 @@ if ! grep -Fq 'Extracted ARC4 argument data is incomplete or malformed.' "$TEST_
         exit 1
 fi
 
+# Malformed disassembly must fail cleanly before creating an output file.
+BAD_DUMP="$TEST_TMP/malformed disassembly.txt"
+BAD_DUMP_OUTPUT="$TEST_TMP/no output from malformed disassembly.sh"
+printf 'not an objdump disassembly\\n' > "$BAD_DUMP" || exit 1
+if "$SCRIPT" "$FIXTURE_COPY" --arc4 000000 --dumpfile "$BAD_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$BAD_DUMP_OUTPUT" \
+        >"$TEST_TMP/bad-disassembly.out" 2>&1; then
+        echo "FAIL: malformed disassembly was accepted" >&2
+        exit 1
+fi
+if [ -e "$BAD_DUMP_OUTPUT" ]; then
+        echo "FAIL: malformed disassembly left an output file" >&2
+        exit 1
+fi
+if ! grep -Fq 'Unable to extract addresses of 14 arc4 args' "$TEST_TMP/bad-disassembly.out"; then
+        echo "FAIL: malformed disassembly did not reach the expected validation" >&2
+        cat "$TEST_TMP/bad-disassembly.out" >&2
+        exit 1
+fi
+
 # Existing output must be rejected without changing its contents.
 EXISTING_OUTPUT="$TEST_TMP/do not overwrite.sh"
 printf 'keep this exact content\n' > "$EXISTING_OUTPUT" || exit 1
