@@ -48,6 +48,22 @@ fi
 TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
 trap 'rm -rf -- "$TEST_TMP"' EXIT
 
+# TMPDIR may itself be a relative path beginning with '-'.
+TMPDIR_DASH_PARENT="$TEST_TMP/-temporary parent"
+mkdir -- "$TMPDIR_DASH_PARENT" || exit 1
+if ! (
+        cd "$TEST_TMP" &&
+                TMPDIR="-temporary parent" "$SCRIPT" --help
+) >"$TEST_TMP/tmpdir-leading-dash.out" 2>&1; then
+        cat "$TEST_TMP/tmpdir-leading-dash.out" >&2
+        echo "FAIL: TMPDIR beginning with '-' was rejected" >&2
+        exit 1
+fi
+if ! grep -Fq 'Usage :' "$TEST_TMP/tmpdir-leading-dash.out"; then
+        echo "FAIL: help output missing when using a leading-dash TMPDIR" >&2
+        exit 1
+fi
+
 # ARC4 candidate selection must match an exact call count, not "14" inside an address.
 if ! grep -Fq "'\$1 == 14 { print \$2 }'" "$SCRIPT"; then
         echo "FAIL: ARC4 candidate detection does not require exactly 14 calls" >&2
