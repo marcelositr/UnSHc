@@ -610,7 +610,7 @@ fi
 # Check the availability of each command needed in this script.
 check_binaries
 
-OPTS=$(getopt -o "ha:d:s:o:" -l help,arc4:,dumpfile:,stringfile:,outputfile: -- "$@") || exit_error
+OPTS=$(unset GETOPT_COMPATIBLE POSIXLY_CORRECT; getopt -o "ha:d:s:o:" -l help,arc4:,dumpfile:,stringfile:,outputfile: -- "$@") || exit_error
 eval set -- "$OPTS"
 
 while [ "$#" -gt 0 ] ; do
