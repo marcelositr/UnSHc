@@ -671,6 +671,10 @@ if [ -n "$CALLADDR" ] && [[ ! "$CALLADDR" =~ ^[[:xdigit:]]+$ ]]; then
         echo "[-] Invalid ARC4 offset. Use hexadecimal digits without the 0x prefix." >&2
         exit_error
 fi
+# GNU objdump emits lowercase hexadecimal addresses; normalize user input.
+if [ -n "$CALLADDR" ]; then
+        CALLADDR=${CALLADDR,,}
+fi
 
 if [ -z "$BINARY" ] || [ ! -f "$BINARY" ] || [ ! -r "$BINARY" ]; then
         echo "[-] Error, input file is missing, not regular, or unreadable: [$BINARY]" >&2
