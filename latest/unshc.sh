@@ -448,6 +448,8 @@ void key(void * str, int len)
                         stte[indx] = stte[kndx];
                         stte[kndx] = tmp;
                 } while (++indx);
+                if (len <= 256)
+                        break;
                 ptr += 256;
                 len -= 256;
         }
