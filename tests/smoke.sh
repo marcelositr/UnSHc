@@ -193,9 +193,9 @@ fi
 PREFIX_DUMP="$TEST_TMP/prefix-collision disassembly.txt"
 PREFIX_OUTPUT="$TEST_TMP/recovered after prefix collision.sh"
 {
-        printf '  000000: mov DWORD PTR [rsp+0x4],0x10\\n'
-        printf '  000001: mov edi,0xdead00\\n'
-        printf '  000002: call %sf\\n' "$ARC4_OFFSET"
+        printf '  000000: mov DWORD PTR [rsp+0x4],0x10\n'
+        printf '  000001: mov edi,0xdead00\n'
+        printf '  000002: call %sf\n' "$ARC4_OFFSET"
         cat "$USER_DUMP"
 } > "$PREFIX_DUMP" || exit 1
 if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$PREFIX_DUMP" \
@@ -257,7 +257,7 @@ fi
 # Malformed string data must be rejected before any output is installed.
 BAD_STRINGS="$TEST_TMP/malformed strings.txt"
 BAD_OUTPUT="$TEST_TMP/should not exist.sh"
-printf 'not an objdump string dump\\n' > "$BAD_STRINGS" || exit 1
+printf 'not an objdump string dump\n' > "$BAD_STRINGS" || exit 1
 if "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$USER_DUMP" --stringfile "$BAD_STRINGS" \
         --outputfile "$BAD_OUTPUT" >"$TEST_TMP/malformed.out" 2>&1; then
         echo "FAIL: malformed string dump was accepted" >&2
@@ -276,7 +276,7 @@ fi
 # Malformed disassembly must fail cleanly before creating an output file.
 BAD_DUMP="$TEST_TMP/malformed disassembly.txt"
 BAD_DUMP_OUTPUT="$TEST_TMP/no output from malformed disassembly.sh"
-printf 'not an objdump disassembly\\n' > "$BAD_DUMP" || exit 1
+printf 'not an objdump disassembly\n' > "$BAD_DUMP" || exit 1
 if "$SCRIPT" "$FIXTURE_COPY" --arc4 000000 --dumpfile "$BAD_DUMP" \
         --stringfile "$USER_STRINGS" --outputfile "$BAD_DUMP_OUTPUT" \
         >"$TEST_TMP/bad-disassembly.out" 2>&1; then
