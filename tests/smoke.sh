@@ -74,6 +74,29 @@ if compgen -G "$NO_RM_TMP/unshc.*" >/dev/null; then
         exit 1
 fi
 
+# mktemp itself must be available before attempting temporary directory creation.
+NO_MKTEMP_BIN="$TEST_TMP/no-mktemp-bin"
+NO_MKTEMP_TMP="$TEST_TMP/no-mktemp-tmp"
+mkdir -- "$NO_MKTEMP_BIN" "$NO_MKTEMP_TMP" || exit 1
+for dependency in objdump grep cut rm uniq sort gcc wc awk sed tr head tail chmod getopt mv; do
+        dependency_path=$(command -v "$dependency") || exit 1
+        ln -s -- "$dependency_path" "$NO_MKTEMP_BIN/$dependency" || exit 1
+done
+if PATH="$NO_MKTEMP_BIN" TMPDIR="$NO_MKTEMP_TMP" "$SCRIPT" --help \
+        >"$TEST_TMP/missing-mktemp.out" 2>&1; then
+        echo "FAIL: script ran when required mktemp command was missing" >&2
+        exit 1
+fi
+if ! grep -Fq 'required command not found: mktemp' "$TEST_TMP/missing-mktemp.out"; then
+        cat "$TEST_TMP/missing-mktemp.out" >&2
+        echo "FAIL: missing mktemp did not produce the expected diagnostic" >&2
+        exit 1
+fi
+if compgen -G "$NO_MKTEMP_TMP/unshc.*" >/dev/null; then
+        echo "FAIL: script allocated a temporary directory without mktemp" >&2
+        exit 1
+fi
+
 # Exercise the actual generated key() implementation across 256-byte boundaries.
 KEY_TEST_C="$TEST_TMP/key-boundary-test.c"
 KEY_TEST_BIN="$TEST_TMP/key-boundary-test"
