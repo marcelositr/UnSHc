@@ -182,7 +182,7 @@ fi
 # Ordered ARC4 operands must remain guarded by the two runtime integrity checks.
 # Repoint the final check buffer at the preceding test buffer without changing
 # the candidate count; extraction must not emit a recovered file.
-CALL_PATTERN="(^|[[:space:]])call[q]?[[:space:]]+\\\\*?(0[xX])?${ARC4_OFFSET}([^[:xdigit:]]|$)"
+CALL_PATTERN="(^|[[:space:]])call[q]?[[:space:]]+\\*?(0[xX])?${ARC4_OFFSET}([^[:xdigit:]]|$)"
 for context in 2 3 4 5 6 7 8 9; do
         mapfile -t ARC4_ADDRS < <(
                 grep -iB "$context" -E "$CALL_PATTERN" "$USER_DUMP" |
