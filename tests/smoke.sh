@@ -84,6 +84,15 @@ if ! grep -Fq 'Invalid ARC4 offset' "$TEST_TMP/offset.out"; then
         exit 1
 fi
 
+if "$SCRIPT" --arc4 '00000000000000000' "$INPUT" >"$TEST_TMP/oversized-offset.out" 2>&1; then
+        echo "FAIL: oversized ARC4 offset was accepted" >&2
+        exit 1
+fi
+if ! grep -Fq 'Invalid ARC4 offset' "$TEST_TMP/oversized-offset.out"; then
+        echo "FAIL: oversized ARC4 offset did not produce the expected diagnostic" >&2
+        exit 1
+fi
+
 # Functional regression fixture: a real SHc 3.8.9b binary.
 FIXTURE="$ROOT/sample/test.sh.x"
 FIXTURE_COPY="$TEST_TMP/sample binary.sh.x"
