@@ -159,6 +159,9 @@ function extract_arc4_call_addr(){
 
 # Extract each args values of arc4 calls
 function extract_variables_from_binary(){
+        # A failed candidate may have populated some variables before returning.
+        # Every new candidate must restart the ordered 14-argument mapping.
+        j=0
         echo "[*] Extracting each args address and size for the 14 arc4() calls with address [0x$CALLADDR]..."
         : > "$CALLADDRFILE"
         : > "$CALLSIZEFILE"
