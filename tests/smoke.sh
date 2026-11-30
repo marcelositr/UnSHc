@@ -176,7 +176,7 @@ SYSCALL_DUMP="$TEST_TMP/syscall mnemonic disassembly.txt"
 SYSCALL_OUTPUT="$TEST_TMP/recovered with syscall decoys.sh"
 {
         for ((n = 0; n < 14; n++)); do
-                printf '  %06x: syscall 0x000001\\n' "$((0x200000 + n))"
+                printf '  %06x: syscall 0x000001\n' "$((0x200000 + n))"
         done
         cat "$USER_DUMP"
 } > "$SYSCALL_DUMP" || exit 1
