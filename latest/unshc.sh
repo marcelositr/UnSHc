@@ -726,7 +726,7 @@ if [ -e "$OUTPUTFILE" ] || [ -L "$OUTPUTFILE" ]; then
         echo "[-] Refusing to overwrite existing output file: [$OUTPUTFILE]" >&2
         exit_error
 fi
-TEMP_OUTPUT=$(mktemp "${OUTPUTFILE}.tmp.XXXXXX") || {
+TEMP_OUTPUT=$(mktemp -- "${OUTPUTFILE}.tmp.XXXXXX") || {
         echo "[-] Error creating temporary output file beside [$OUTPUTFILE]" >&2
         exit_error
 }
