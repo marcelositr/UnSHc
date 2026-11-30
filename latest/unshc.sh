@@ -352,7 +352,9 @@ function extract_password_from_binary(){
                         exit_error
                 fi
         done
-        # Normalize hexadecimal operands before matching offsets in objdump\x27s string dump.\n        KEY_ADDR=${KEY_ADDR,,}\n        KEY_SIZE=${KEY_SIZE,,}\n        echo -e "\t[+] PWD address found : [$KEY_ADDR]"
+        # Normalize hexadecimal operands before matching offsets in the objdump string dump.
+        KEY_ADDR=${KEY_ADDR,,}
+        KEY_SIZE=${KEY_SIZE,,}
         echo -e "\t[+] PWD size found : [$KEY_SIZE]"
         if [[ ! "$KEY_ADDR" =~ ^0x[[:xdigit:]]{6,}$ || ! "$KEY_SIZE" =~ ^0x[[:xdigit:]]+$ ]]; then
                 echo "[-] Extracted password address or size is invalid." >&2
