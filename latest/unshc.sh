@@ -164,9 +164,11 @@ function extract_variables_from_binary(){
         : > "$CALLSIZEFILE"
         # Initialize the number of line before CALLADDR to looking for addresses of args
         i=2
+        # Match the complete call target, not a longer address sharing its prefix.
+        CALL_PATTERN="call[q]?[[:space:]]+\\*?(0[xX])?${CALLADDR}([^[:xdigit:]]|$)"
         # Retrieve ordered list of address var and put it to "$CALLADDRFILE"
         while [[ $($WC -l < "$CALLADDRFILE") -lt 14 ]]; do
-                "$GREP" -iB "$i" "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -iv "$CALLADDR" | "$GREP" -Eio "(0x[[:xdigit:]]{6,})" | tr "[:upper:]" "[:lower:]" > "$CALLADDRFILE"
+                "$GREP" -iB "$i" -E "$CALL_PATTERN" "$DUMPFILE" | "$GREP" -iv "$CALLADDR" | "$GREP" -Eio "(0x[[:xdigit:]]{6,})" | tr "[:upper:]" "[:lower:]" > "$CALLADDRFILE"
                 if [[ $($WC -l < "$CALLADDRFILE") -gt 14 ]]; then
                         echo "[-] Ambiguous ARC4 argument addresses: more than 14 candidates." >&2
                         return 1
@@ -184,7 +186,7 @@ function extract_variables_from_binary(){
         while [[ $($WC -l < "$CALLSIZEFILE") -lt 14 ]]; do
                 # AT&T syntax places immediates before a comma; Intel syntax
                 # commonly places them at the end of the instruction line.
-                "$GREP" -iB "$i" "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -iv "$CALLADDR" | "$GREP" -Eio "0[xX][[:xdigit:]]+([,]|$)" | "$GREP" -Eio "0[xX][[:xdigit:]]+" | "$GREP" -Eiv "0[xX][[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" > "$CALLSIZEFILE"
+                "$GREP" -iB "$i" -E "$CALL_PATTERN" "$DUMPFILE" | "$GREP" -iv "$CALLADDR" | "$GREP" -Eio "0[xX][[:xdigit:]]+([,]|$)" | "$GREP" -Eio "0[xX][[:xdigit:]]+" | "$GREP" -Eiv "0[xX][[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" > "$CALLSIZEFILE"
                 if [[ $($WC -l < "$CALLSIZEFILE") -gt 14 ]]; then
                         echo "[-] Ambiguous ARC4 argument sizes: more than 14 candidates." >&2
                         return 1
