@@ -65,7 +65,7 @@ HEAD=$(command -v head 2>/dev/null)
 TAIL=$(command -v tail 2>/dev/null)
 
 BINARY=""
-for bootstrap_command in mktemp rm; do
+for bootstrap_command in mktemp rm getopt; do
         if ! command -v "$bootstrap_command" >/dev/null 2>&1; then
                 echo "[-] Error, required command not found: $bootstrap_command" >&2
                 exit 1
@@ -622,9 +622,6 @@ if [ $# -lt 1 ]; then
         exit 0
 fi
 
-# Check the availability of each command needed in this script.
-check_binaries
-
 OPTS=$(getopt -o "ha:d:s:o:" -l help,arc4:,dumpfile:,stringfile:,outputfile: -- "$@") || exit_error
 eval set -- "$OPTS"
 
@@ -695,6 +692,9 @@ while [ "$#" -gt 0 ] ; do
                         shift 1;;
         esac
 done
+
+# The help and argument parser paths should work without the processing toolchain.
+check_binaries
 
 if [ -n "$CALLADDR" ] && { [[ ! "$CALLADDR" =~ ^[[:xdigit:]]+$ ]] || [ "${#CALLADDR}" -gt 16 ]; }; then
         echo "[-] Invalid ARC4 offset. Use up to 16 hexadecimal digits without the 0x prefix." >&2
