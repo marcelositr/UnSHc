@@ -135,6 +135,17 @@ if ! grep -Fq "Unexpected extra argument: [$INPUT]" "$TEST_TMP/extra-positional.
         exit 1
 fi
 
+EXTRA_INPUT="$TEST_TMP/second positional input"
+if "$SCRIPT" "$INPUT" -- "$EXTRA_INPUT" >"$TEST_TMP/extra-after-input.out" 2>&1; then
+        echo "FAIL: an extra positional input after an existing input was accepted" >&2
+        exit 1
+fi
+if ! grep -Fq "Unexpected extra argument: [$EXTRA_INPUT]" "$TEST_TMP/extra-after-input.out"; then
+        echo "FAIL: extra positional input after an existing input was not identified correctly" >&2
+        cat "$TEST_TMP/extra-after-input.out" >&2
+        exit 1
+fi
+
 if "$SCRIPT" --arc4 'not-hex' "$INPUT" >"$TEST_TMP/offset.out" 2>&1; then
         echo "FAIL: non-hexadecimal ARC4 offset was accepted" >&2
         exit 1
