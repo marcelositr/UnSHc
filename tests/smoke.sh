@@ -166,8 +166,8 @@ fi
 # Only the first hexadecimal operand after the call mnemonic is its target.
 ANNOTATED_DUMP="$TEST_TMP/call annotation offsets.txt"
 ANNOTATED_OUTPUT="$TEST_TMP/recovered from annotated calls.sh"
-sed -E "/call.*${ARC4_OFFSET}/ s/$/ <arc4+0x000001>/" "$USER_DUMP" > "$ANNOTATED_DUMP" || exit 1
-if [ "$(grep -cF '<arc4+0x000001>' "$ANNOTATED_DUMP")" -ne 14 ]; then
+sed -E "/call.*${ARC4_OFFSET}/ s/$/ <arc4+0xffffff>/" "$USER_DUMP" > "$ANNOTATED_DUMP" || exit 1
+if [ "$(grep -cF '<arc4+0xffffff>' "$ANNOTATED_DUMP")" -ne 14 ]; then
         echo "FAIL: did not annotate all 14 ARC4 call instructions" >&2
         exit 1
 fi
