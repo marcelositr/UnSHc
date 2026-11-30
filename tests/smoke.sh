@@ -380,6 +380,23 @@ if ! cmp -s "$FIXTURE" "$FIXTURE_COPY"; then
         exit 1
 fi
 
+# The documented default output name must remove only the .sh.x suffix.
+DEFAULT_INPUT="$TEST_TMP/default output name.sh.x"
+DEFAULT_OUTPUT="$TEST_TMP/default output name.sh"
+cp -- "$FIXTURE" "$DEFAULT_INPUT" || exit 1
+if ! (
+        cd "$TEST_TMP" &&
+                "$SCRIPT" "default output name.sh.x"
+) >"$TEST_TMP/default-output-name.out" 2>&1; then
+        cat "$TEST_TMP/default-output-name.out" >&2
+        echo "FAIL: recovery without --outputfile failed" >&2
+        exit 1
+fi
+if ! cmp -s "$ROOT/sample/test.sh" "$DEFAULT_OUTPUT"; then
+        echo "FAIL: default output name or recovered source was incorrect" >&2
+        exit 1
+fi
+
 # User-supplied dump files must survive cleanup, even when their paths contain spaces.
 USER_DUMP="$TEST_TMP/user supplied dump.txt"
 USER_STRINGS="$TEST_TMP/user supplied strings.txt"
