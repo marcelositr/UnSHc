@@ -320,8 +320,9 @@ function define_variable() {
 function extract_password_from_binary(){
         echo "[*] Extracting password..."
         KEY_ADDR=""
-                KEY_SIZE=$("$GREP" -B 3 -m 1 "call" "$CALLFILE" | "$GREP" mov | "$GREP" -v "$KEY_ADDR" | "$GREP" -v movb | "$GREP" -oE "0x[[:xdigit:]]+" | "$HEAD" -n 1)
+        KEY_SIZE=""
 
+        # Initialize the number of line before CALLADDR to watch
         # Initialize the number of line before CALLADDR to watch
         i=5
         while [[ ( -z "$KEY_ADDR" ) || ( -z "$KEY_SIZE" ) ]]; do
@@ -329,7 +330,7 @@ function extract_password_from_binary(){
                 #cat $CALLFILE
                 # Adjust these two next line to grep right addr & size value (depending on your architecture)
                 KEY_ADDR=$("$GREP" -B 3 -m 1 "call" "$CALLFILE" | "$GREP" mov | "$GREP" -oE "0x[[:xdigit:]]{6,}" | "$HEAD" -n 1)
-                KEY_SIZE=$($GREP -B 3 -m 1 "call" $CALLFILE | $GREP mov | "$GREP" -v "$KEY_ADDR" | "$GREP" -v movb | $GREP -oE "0x[0-9a-z]+" | $HEAD -n 1)
+                KEY_SIZE=$("$GREP" -B 3 -m 1 "call" "$CALLFILE" | "$GREP" mov | "$GREP" -v "$KEY_ADDR" | "$GREP" -v movb | "$GREP" -oE "0x[[:xdigit:]]+" | "$HEAD" -n 1)
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Error, function call previous first call of arc4() hasn't been identified..."
@@ -349,7 +350,6 @@ function extract_password_from_binary(){
         fi
 
         KEY=$(echo "$KEY_ADDR" | "$CUT" -d "x" -f 2)
-        KEY=$(echo $KEY_ADDR | $CUT -d 'x' -f 2)
         # Like the other NLINES
         NLINES=$(( ($KEY_SIZE / 16) +2 ))
         # Like the other LASTBYTE
@@ -362,7 +362,6 @@ function extract_password_from_binary(){
                 echo "[-] Extracted password data is incomplete or malformed." >&2
                 exit_error
         fi
-        # Encode / rewrite PWD in the \x??\x?? format
         # Encode / rewrite PWD in the \x??\x?? format
         FINALSTRING=""
         for ((i=0;i<$((${#STRING} /2 ));i++)); do
