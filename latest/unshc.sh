@@ -147,7 +147,7 @@ function generate_dump() {
 function extract_arc4_call_addr(){
 	TAILNUMBER=$1
 	# Extract only the direct call target. Symbol annotations may contain other hex values.
-	CALLADDRS=$("$GREP" -iEo "call[q]?[[:space:]]+\\*?(0[xX])?[[:xdigit:]]{6,}" "$DUMPFILE" | "$GREP" -Eo "[[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" | "$SORT" | "$UNIQ" -c | "$AWK" '$1 == 14 { print $2 }' | LC_ALL=C "$SORT")
+	CALLADDRS=$("$GREP" -iEo "(^|[[:space:]])call[q]?[[:space:]]+\\*?(0[xX])?[[:xdigit:]]{6,}" "$DUMPFILE" | "$GREP" -Eo "[[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" | "$SORT" | "$UNIQ" -c | "$AWK" '$1 == 14 { print $2 }' | LC_ALL=C "$SORT")
 	TAILMAX=`wc -l <<< "$CALLADDRS"`
         CALLADDR=$(echo $CALLADDRS | $SED "s/ /\n/g" | $TAIL -n $TAILNUMBER | $HEAD -n 1)
         if [[ -z "$CALLADDR" || $TAILNUMBER -gt $TAILMAX ]]; then
@@ -165,7 +165,7 @@ function extract_variables_from_binary(){
         # Initialize the number of line before CALLADDR to looking for addresses of args
         i=2
         # Match the complete call target, not a longer address sharing its prefix.
-        CALL_PATTERN="call[q]?[[:space:]]+\\*?(0[xX])?${CALLADDR}([^[:xdigit:]]|$)"
+        CALL_PATTERN="(^|[[:space:]])call[q]?[[:space:]]+\\*?(0[xX])?${CALLADDR}([^[:xdigit:]]|$)"
         # Retrieve ordered list of address var and put it to "$CALLADDRFILE"
         while [[ $($WC -l < "$CALLADDRFILE") -lt 14 ]]; do
                 "$GREP" -iB "$i" -E "$CALL_PATTERN" "$DUMPFILE" | "$GREP" -iv "$CALLADDR" | "$GREP" -Eio "(0x[[:xdigit:]]{6,})" | tr "[:upper:]" "[:lower:]" > "$CALLADDRFILE"
