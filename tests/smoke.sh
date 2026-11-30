@@ -179,6 +179,116 @@ if ! grep -Fq "I'm a super critical and private script !" "$UPPER_DUMP_OUTPUT"; 
         exit 1
 fi
 
+# Ordered ARC4 operands must remain guarded by the two runtime integrity checks.
+# Repoint the final check buffer at the preceding test buffer without changing
+# the candidate count; extraction must not emit a recovered file.
+CALL_PATTERN="(^|[[:space:]])call[q]?[[:space:]]+\\\\*?(0[xX])?${ARC4_OFFSET}([^[:xdigit:]]|$)"
+for context in 2 3 4 5 6 7 8 9; do
+        mapfile -t ARC4_ADDRS < <(
+                grep -iB "$context" -E "$CALL_PATTERN" "$USER_DUMP" |
+                        grep -ivE "$CALL_PATTERN" |
+                        grep -Eio "0x[[:xdigit:]]{6,}" |
+                        tr "[:upper:]" "[:lower:]"
+        )
+        if [ "${#ARC4_ADDRS[@]}" -eq 14 ]; then
+                break
+        fi
+done
+for context in 2 3 4 5 6 7 8 9; do
+        mapfile -t ARC4_SIZES < <(
+                grep -iB "$context" -E "$CALL_PATTERN" "$USER_DUMP" |
+                        grep -ivE "$CALL_PATTERN" |
+                        grep -Eio "0[xX][[:xdigit:]]+([,]|$)" |
+                        grep -Eio "0[xX][[:xdigit:]]+" |
+                        grep -Eiv "0[xX][[:xdigit:]]{6,}" |
+                        tr "[:upper:]" "[:lower:]"
+        )
+        if [ "${#ARC4_SIZES[@]}" -eq 14 ]; then
+                break
+        fi
+done
+if [ "${#ARC4_ADDRS[@]}" -ne 14 ] || [ "${#ARC4_SIZES[@]}" -ne 14 ]; then
+        echo "FAIL: unable to reproduce the 14 ordered ARC4 argument candidates" >&2
+        exit 1
+fi
+
+CORRUPT_ADDR_DUMP="$TEST_TMP/corrupted final ARC4 address.txt"
+CORRUPT_ADDR_OUTPUT="$TEST_TMP/no output after corrupted final address.sh"
+if ! awk -v old="${ARC4_ADDRS[13]}" -v new="${ARC4_ADDRS[12]}" '
+        BEGIN { old = tolower(old); new = tolower(new) }
+        {
+                if (!changed && index(tolower($0), old)) {
+                        sub(old, new, $0)
+                        changed = 1
+                }
+                print
+        }
+        END { if (!changed) exit 1 }
+' "$USER_DUMP" > "$CORRUPT_ADDR_DUMP"; then
+        echo "FAIL: could not construct the corrupted ARC4 address fixture" >&2
+        exit 1
+fi
+if "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$CORRUPT_ADDR_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$CORRUPT_ADDR_OUTPUT" \
+        >"$TEST_TMP/corrupted-address.out" 2>&1; then
+        echo "FAIL: corrupted final ARC4 address passed both integrity checks" >&2
+        exit 1
+fi
+if [ -e "$CORRUPT_ADDR_OUTPUT" ] ||
+        ! grep -Fq 'Decrypted source integrity check failed.' "$TEST_TMP/corrupted-address.out"; then
+        cat "$TEST_TMP/corrupted-address.out" >&2
+        echo "FAIL: corrupted ARC4 address did not fail safely at source integrity validation" >&2
+        exit 1
+fi
+
+# The text buffer is the twelfth ARC4 argument. Replacing its size with opts_z
+# (the eleventh argument) shifts the RC4 stream and must fail the second check.
+CORRUPT_SIZE_DUMP="$TEST_TMP/corrupted text size.txt"
+CORRUPT_SIZE_OUTPUT="$TEST_TMP/no output after corrupted text size.sh"
+if [ "${ARC4_SIZES[10]}" = "${ARC4_SIZES[11]}" ]; then
+        echo "FAIL: fixture cannot distinguish opts_z from text_z" >&2
+        exit 1
+fi
+if ! awk -v target=12 -v replacement="${ARC4_SIZES[10]}" '
+        {
+                rest = $0
+                output = ""
+                while (match(rest, /0[xX][[:xdigit:]]+([,]|$)/)) {
+                        prefix = substr(rest, 1, RSTART - 1)
+                        token = substr(rest, RSTART, RLENGTH)
+                        value = token
+                        sub(/,$/, "", value)
+                        if (length(value) - 2 < 6) {
+                                seen++
+                                if (seen == target) {
+                                        suffix = (substr(token, length(token), 1) == "," ? "," : "")
+                                        token = replacement suffix
+                                        changed = 1
+                                }
+                        }
+                        output = output prefix token
+                        rest = substr(rest, RSTART + RLENGTH)
+                }
+                print output rest
+        }
+        END { if (!changed) exit 1 }
+' "$USER_DUMP" > "$CORRUPT_SIZE_DUMP"; then
+        echo "FAIL: could not construct the corrupted text-size fixture" >&2
+        exit 1
+fi
+if "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$CORRUPT_SIZE_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$CORRUPT_SIZE_OUTPUT" \
+        >"$TEST_TMP/corrupted-size.out" 2>&1; then
+        echo "FAIL: corrupted text size passed both integrity checks" >&2
+        exit 1
+fi
+if [ -e "$CORRUPT_SIZE_OUTPUT" ] ||
+        ! grep -Fq 'Decrypted source integrity check failed.' "$TEST_TMP/corrupted-size.out"; then
+        cat "$TEST_TMP/corrupted-size.out" >&2
+        echo "FAIL: corrupted text size did not fail safely at source integrity validation" >&2
+        exit 1
+fi
+
 # The "call" substring inside "syscall" is not a function-call mnemonic.
 SYSCALL_DUMP="$TEST_TMP/syscall mnemonic disassembly.txt"
 SYSCALL_OUTPUT="$TEST_TMP/recovered with syscall decoys.sh"
