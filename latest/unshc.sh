@@ -131,14 +131,14 @@ function check_binaries() {
 function generate_dump() {
         # DUMPFILE dump to retrive arc4 address, address and size of each arc4 arguments and pwd
         if [ "$DUMPFILE" = "$WORKDIR/objdump.txt" ]; then
-                "$OBJDUMP" -D "$BINARY" > "$DUMPFILE" || {
+                "$OBJDUMP" -D -- "$BINARY" > "$DUMPFILE" || {
                         echo "[-] Error generating object dump" >&2
                         exit_error
                 }
         fi
         # STRINGFILE dump to retrieve pwd and arc4 argument
         if [ "$STRINGFILE" = "$WORKDIR/strings.txt" ]; then
-                "$OBJDUMP" -s "$BINARY" > "$STRINGFILE" || {
+                "$OBJDUMP" -s -- "$BINARY" > "$STRINGFILE" || {
                         echo "[-] Error generating string dump" >&2
                         exit_error
                 }
