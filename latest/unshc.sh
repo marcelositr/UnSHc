@@ -82,7 +82,6 @@ function clean(){
 trap clean EXIT
 trap 'exit 1' HUP INT TERM
 
-declare -A LISTOFCALL
 
 # Variable to know the index of variables.
 # This var is to loop on each 14 arc4() call with ordered args.
@@ -660,12 +659,12 @@ while [ "$#" -gt 0 ] ; do
                         echo "[+] Output file name specified [$2]";
                         OUTPUTFILE=$2;
                         shift 2;;
-                -*)
-                        echo "[-] Unknown option: [$1]" >&2;
-                        exit_error;;
                 --)
                         shift
                         break;;
+                -*)
+                        echo "[-] Unknown option: [$1]" >&2;
+                        exit_error;;
                 *)
                         echo "[*] Input file name to decrypt [$1]";
                         BINARY=$1
