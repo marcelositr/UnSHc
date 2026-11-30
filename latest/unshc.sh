@@ -144,14 +144,14 @@ function check_binaries() {
 # Create dump files of encrypted script
 function generate_dump() {
         # DUMPFILE dump to retrive arc4 address, address and size of each arc4 arguments and pwd
-        if [ ! -s "$DUMPFILE" ]; then
+        if [ "$DUMPFILE" = "$WORKDIR/objdump.txt" ]; then
                 "$OBJDUMP" -D "$BINARY" > "$DUMPFILE" || {
                         echo "[-] Error generating object dump" >&2
                         exit_error
                 }
         fi
         # STRINGFILE dump to retrieve pwd and arc4 argument
-        if [ ! -s "$STRINGFILE" ]; then
+        if [ "$STRINGFILE" = "$WORKDIR/strings.txt" ]; then
                 "$OBJDUMP" -s "$BINARY" > "$STRINGFILE" || {
                         echo "[-] Error generating string dump" >&2
                         exit_error
@@ -358,7 +358,7 @@ function extract_password_from_binary(){
 # This function append a generic engine for decrypt from shc project. With out own new variables extracted.
 # Rather than execute the source code decrypted, it's printed in stdout.
 function generic_file(){
-cat > ${TMPBINARY}.c << EOF
+cat > "${TMPBINARY}.c" << EOF
 #define msg1_z $VAR_MSG1_Z
 #define date_z $VAR_DATE_Z
 #define shll_z $VAR_SHLL_Z
