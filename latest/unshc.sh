@@ -182,79 +182,9 @@ function extract_variables_from_binary(){
                 fi
         done
 
-        # For each full address in $CALLADDRFILE and corresponding size in $CALLSIZEFILE
-        IFS=$'\n' read -d '' -r -a LISTOFADDR < "$CALLADDRFILE"
-        IFS=        for (( x = 0; x < ${#LISTOFADDR[*]}; x = x+1 ))
-        do
-                i=${LISTOFADDR[$x]}
-                NBYTES=${LISTOFSIZE[$x]}
-                if [[ ! "$i" =~ ^0x[[:xdigit:]]{6,}$ || ! "$NBYTES" =~ ^0x[[:xdigit:]]+$ ]]; then
-                        echo "[-] Invalid address or size in ARC4 argument list." >&2
-                        return 1
-                fi
-        echo -e "\t[$x] Working with var address at offset [$i] ($NBYTES bytes)"
-        # Some diferences in assembly.
-        # We can have:
-        #  mov <adr>,%eax
-        #  push 0x<hex>
-        #  push %eax
-        #  call $CALLADDR
-        #
-        #  or
-        #
-        #  push 0x<hex>
-        #  push 0x<adr>
-        #  call $CALLADDR
-        #
-        # UPDATE 27/06/2013 :
-        # Adding support of objdump format
-        # New format supported (Debian 7 x86) :
-        #
-        #  movl   $0x<hex>,0x4(%esp)
-        #
-        #  movl   $0x<adr>,(%esp)
-        #  call   $CALLADDR
-        #
-        # UPDATE 18/11/2015 :
-        # Adding support of objdump format
-        # Ubuntu 14.04 LTS x86_64
-        #
-        #  mov    $0x<hex>,%esi
-        #  mov    $0x<adr>,%edi
-        #  callq  $CALLADDR <fork@plt+0x23b>
-        #
-
-        # Key is the address with the variable content.
-        KEY=$(echo $i | $CUT -d 'x' -f 2)
-
-        # A 2 bytes variable (NBYTES > 0) can be found like this: (in STRINGFILE)
-        # ---------------X
-        # X---------------
-        #
-        # So we need 2 lines from STRINGFILE to make it all correct. So:
-        NLINES=$(( ($NBYTES / 16) +2 ))
-
-        # All line in STRINGFILE starts from 0 to f. So LASTBIT tells me the index in the line to start recording.
-        let LASTBYTE="0x${KEY:$((${#KEY}-1))}"
-
-        # Grep all lines needed from STRINGFILE, merge lines.
-        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
-
-        # Change string to begin in the line index.
-        STRING=${STRING:$((2*$LASTBYTE))}
-        # Cut the string to the number off bytes of the variable.
-        STRING=${STRING:0:$(($NBYTES * 2))}
-
-        # We need to convert to a \x??\x?? structure so:
-        FINALSTRING=""
-        for ((i = 0; i < $((${#STRING} /2 )); i++)); do
-                        FINALSTRING="${FINALSTRING}\x${STRING:$(($i * 2)):2}"
-        done
-
-        define_variable
-   done
-}
-\n' read -d '' -r -a LISTOFSIZE < "$CALLSIZEFILE"
+        # For each full address in the two extracted lists.
+        mapfile -t LISTOFADDR < "$CALLADDRFILE"
+        mapfile -t LISTOFSIZE < "$CALLSIZEFILE"
         if [ "${#LISTOFADDR[@]}" -ne 14 ] || [ "${#LISTOFSIZE[@]}" -ne 14 ]; then
                 echo "[-] Incomplete ARC4 argument extraction (addresses: ${#LISTOFADDR[@]}, sizes: ${#LISTOFSIZE[@]})." >&2
                 return 1
@@ -263,6 +193,10 @@ function extract_variables_from_binary(){
         do
                 i=${LISTOFADDR[$x]}
                 NBYTES=${LISTOFSIZE[$x]}
+                if [[ ! "$i" =~ ^0x[[:xdigit:]]{6,}$ || ! "$NBYTES" =~ ^0x[[:xdigit:]]+$ ]]; then
+                        echo "[-] Invalid address or size in ARC4 argument list." >&2
+                        return 1
+                fi
         echo -e "\t[$x] Working with var address at offset [$i] ($NBYTES bytes)"
         # Some diferences in assembly.
         # We can have:
