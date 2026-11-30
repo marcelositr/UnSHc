@@ -29,7 +29,7 @@
 #  -- Adjust grep for retrieve PWD_SIZE in OBJDUMP to ignore movb instruction (https://github.com/yanncam/UnSHc/issues/12)
 # Development baseline: 0.9.0-dev
 #  30/11/26 - v0.9.0-dev
-#  -- Development copy for maintenance and modernization; behavior unchanged at this stage.
+#  -- Development copy with hardened parsing, validation, and output handling.
 ###################
 # Tested on :
 #  Ubuntu 14.04.3 LTS x86_64
