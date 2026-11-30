@@ -41,6 +41,10 @@ if grep -Eq '\b(execvp|execv|execl|execle|execlp|execve|system|popen)\s*\(' "$SC
         echo "FAIL: generated C engine contains a process-execution primitive" >&2
         exit 1
 fi
+if ! grep -Fq 'fwrite(text, 1, (size_t)text_z, stdout)' "$SCRIPT"; then
+        echo "FAIL: generated C engine does not write the recovered source by exact byte length" >&2
+        exit 1
+fi
 TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
 trap 'rm -rf -- "$TEST_TMP"' EXIT
 
