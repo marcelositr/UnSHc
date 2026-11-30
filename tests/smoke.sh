@@ -187,6 +187,21 @@ if ! cmp -s "$ROOT/sample/test.sh" "$LEADING_DASH_INPUT_OUTPUT"; then
         exit 1
 fi
 
+# GNU getopt quoting must preserve literal single quotes in input paths.
+QUOTED_INPUT="$TEST_TMP/sample 'quoted'.sh.x"
+QUOTED_OUTPUT="$TEST_TMP/recovered from quoted input.sh"
+cp -- "$FIXTURE" "$QUOTED_INPUT" || exit 1
+if ! "$SCRIPT" "$QUOTED_INPUT" --outputfile "$QUOTED_OUTPUT" \
+        >"$TEST_TMP/quoted-input.out" 2>&1; then
+        cat "$TEST_TMP/quoted-input.out" >&2
+        echo "FAIL: input filename containing a single quote was not preserved" >&2
+        exit 1
+fi
+if ! cmp -s "$ROOT/sample/test.sh" "$QUOTED_OUTPUT"; then
+        echo "FAIL: single-quoted input filename recovered incorrect source" >&2
+        exit 1
+fi
+
 if ! "$SCRIPT" "$FIXTURE_COPY" --outputfile "$OUTPUT" >"$TEST_TMP/decrypt.out" 2>&1; then
         cat "$TEST_TMP/decrypt.out" >&2
         echo "FAIL: decryption of the bundled SHc fixture failed" >&2
