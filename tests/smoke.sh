@@ -249,7 +249,12 @@ if [ "${ARC4_SIZES[10]}" = "${ARC4_SIZES[11]}" ]; then
         echo "FAIL: fixture cannot distinguish opts_z from text_z" >&2
         exit 1
 fi
-if ! awk -v target=12 -v replacement="${ARC4_SIZES[10]}" '
+if [ "$(grep -Eio "${ARC4_SIZES[11]}([,]|$)" "$USER_DUMP" | wc -l)" -ne 1 ]; then
+        echo "FAIL: text-size candidate is not unique in the fixture disassembly" >&2
+        exit 1
+fi
+if ! awk -v old="${ARC4_SIZES[11]}" -v replacement="${ARC4_SIZES[10]}" '
+        BEGIN { old = tolower(old) }
         {
                 rest = $0
                 output = ""
@@ -258,13 +263,10 @@ if ! awk -v target=12 -v replacement="${ARC4_SIZES[10]}" '
                         token = substr(rest, RSTART, RLENGTH)
                         value = token
                         sub(/,$/, "", value)
-                        if (length(value) - 2 < 6) {
-                                seen++
-                                if (seen == target) {
-                                        suffix = (substr(token, length(token), 1) == "," ? "," : "")
-                                        token = replacement suffix
-                                        changed = 1
-                                }
+                        if (tolower(value) == old) {
+                                suffix = (substr(token, length(token), 1) == "," ? "," : "")
+                                token = replacement suffix
+                                changed = 1
                         }
                         output = output prefix token
                         rest = substr(rest, RSTART + RLENGTH)
