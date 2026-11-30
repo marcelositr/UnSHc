@@ -4,7 +4,7 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 SCRIPT="$ROOT/latest/unshc.sh"
 
 # UnSHc must never launch a shell or another process from the generated C engine.
-if grep -Eq '\\b(execvp|execv|execl|execle|execlp|execve|system|popen)\\s*\\(' "$SCRIPT"; then
+if grep -Eq '\b(execvp|execv|execl|execle|execlp|execve|system|popen)\s*\(' "$SCRIPT"; then
         echo "FAIL: generated C engine contains a process-execution primitive" >&2
         exit 1
 fi
