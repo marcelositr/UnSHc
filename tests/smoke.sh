@@ -146,6 +146,22 @@ if ! grep -Fq "I'm a super critical and private script !" "$UPPER_OUTPUT"; then
         exit 1
 fi
 
+# Uppercase disassembly mnemonics and hexadecimal operands must be parsed too.
+UPPER_DUMP="$TEST_TMP/uppercase disassembly.txt"
+UPPER_DUMP_OUTPUT="$TEST_TMP/recovered from uppercase disassembly.sh"
+tr '[:lower:]' '[:upper:]' < "$USER_DUMP" > "$UPPER_DUMP" || exit 1
+if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$UPPER_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$UPPER_DUMP_OUTPUT" \
+        >"$TEST_TMP/uppercase-disassembly.out" 2>&1; then
+        cat "$TEST_TMP/uppercase-disassembly.out" >&2
+        echo "FAIL: recovery using uppercase disassembly failed" >&2
+        exit 1
+fi
+if ! grep -Fq "I'm a super critical and private script !" "$UPPER_DUMP_OUTPUT"; then
+        echo "FAIL: uppercase disassembly recovered incorrect source" >&2
+        exit 1
+fi
+
 # Intel-syntax disassembly is another supported GNU objdump presentation.
 INTEL_DUMP="$TEST_TMP/intel syntax dump.txt"
 INTEL_OUTPUT="$TEST_TMP/recovered from intel syntax.sh"
