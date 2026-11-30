@@ -77,7 +77,7 @@ awk '
 cat >> "$KEY_TEST_C" <<'EOF'
 
 static void reference_key(unsigned char state[256], unsigned char *index,
-        const unsigned char *data, size_t length)
+        unsigned char *key_index, const unsigned char *data, size_t length)
 {
         size_t offset = 0;
 
@@ -86,10 +86,11 @@ static void reference_key(unsigned char state[256], unsigned char *index,
 
                 for (unsigned int step = 0; step < remaining_steps; step++) {
                         unsigned char tmp = state[*index];
-                        *index += tmp;
-                        *index += data[offset + (*index % length)];
-                        state[*index] = state[*index];
-                        state[*index] = tmp;
+                        *key_index += tmp;
+                        *key_index += data[offset + (*index % length)];
+                        state[*index] = state[*key_index];
+                        state[*key_index] = tmp;
+                        (*index)++;
                 }
                 if (length <= 256)
                         break;
@@ -102,7 +103,7 @@ int main(void)
 {
         const size_t lengths[] = {1, 255, 256, 257, 511, 512, 513, 1024};
         const unsigned char starts[] = {0, 1, 94, 255};
-        unsigned char data[1024], expected[256], expected_index;
+        unsigned char data[1024], expected[256], expected_index, expected_key_index;
 
         for (size_t i = 0; i < sizeof(data); i++)
                 data[i] = (unsigned char)((i * 73U + 19U) & 0xffU);
@@ -114,12 +115,14 @@ int main(void)
                                 expected[i] = (unsigned char)i;
                         indx = starts[start];
                         expected_index = starts[start];
+                        expected_key_index = 0;
 
                         key(data, (int)lengths[n]);
-                        reference_key(expected, &expected_index, data, lengths[n]);
+                        reference_key(expected, &expected_index, &expected_key_index,
+                                data, lengths[n]);
 
                         if (memcmp(stte, expected, sizeof(stte)) != 0 ||
-                                kndx != expected_index) {
+                                indx != expected_index || kndx != expected_key_index) {
                                 fprintf(stderr, "key() mismatch at start %u, length %zu\n",
                                         starts[start], lengths[n]);
                                 return 1;
