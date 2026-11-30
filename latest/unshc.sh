@@ -639,12 +639,15 @@ while [ "$#" -gt 0 ] ; do
                         OUTPUTFILE=$2;
                         shift 2;;
                 --)
-                        shift
-                        break;;
+                        shift;;
                 -*)
                         echo "[-] Unknown option: [$1]" >&2;
                         exit_error;;
                 *)
+                        if [ -n "$BINARY" ]; then
+                                echo "[-] Unexpected extra argument: [$1]" >&2
+                                exit_error
+                        fi
                         echo "[*] Input file name to decrypt [$1]";
                         BINARY=$1
                         shift 1;;
