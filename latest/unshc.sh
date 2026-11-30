@@ -716,14 +716,16 @@ generate_dump
 # Then retrieve the data used in each CALLADDR call
 c=1
 if [ -z "$CALLADDR" ]; then
-	# Case when ARC4 offset is unknown and there are multiple candidate
-        while [[ $($WC -l < "$CALLSIZEFILE") -ne 14 ]]; do
+	# Try candidates until the complete extraction succeeds. A failed candidate
+	# may still leave 14 temporary size entries behind.
+        FOUND_ARC4=0
+        while [ "$FOUND_ARC4" -ne 1 ]; do
 		extract_arc4_call_addr "$c"
-                if ! extract_variables_from_binary; then
+                if extract_variables_from_binary; then
+                        FOUND_ARC4=1
+                else
                         c=$(($c + 1))
-                        continue
                 fi
-		c=$(($c + 1))
         done
 else
 	# Case when the ARC4 address is already defined and passed throught args
