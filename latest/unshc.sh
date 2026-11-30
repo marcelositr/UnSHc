@@ -579,7 +579,7 @@ char * xsh(int argc, char ** argv)
 int main(int argc, char ** argv)
 {
         argv[1] = xsh(argc, argv);
-        return 1;
+        return argv[1] == NULL ? 0 : 1;
 }
 EOF
 }
