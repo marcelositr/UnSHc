@@ -32,4 +32,58 @@ if ! grep -Fq 'Invalid ARC4 offset' "$TEST_TMP/offset.out"; then
         exit 1
 fi
 
+# Functional regression fixture: a real SHc 3.8.9b binary.
+FIXTURE="$ROOT/sample/test.sh.x"
+FIXTURE_COPY="$TEST_TMP/sample binary.sh.x"
+OUTPUT="$TEST_TMP/recovered source.sh"
+cp -- "$FIXTURE" "$FIXTURE_COPY" || exit 1
+
+if ! "$SCRIPT" "$FIXTURE_COPY" --outputfile "$OUTPUT" >"$TEST_TMP/decrypt.out" 2>&1; then
+        cat "$TEST_TMP/decrypt.out" >&2
+        echo "FAIL: decryption of the bundled SHc fixture failed" >&2
+        exit 1
+fi
+if ! grep -Fq "I'm a super critical and private script !" "$OUTPUT"; then
+        echo "FAIL: recovered source does not contain expected fixture text" >&2
+        exit 1
+fi
+if [ ! -s "$FIXTURE_COPY" ]; then
+        echo "FAIL: input fixture was modified or removed" >&2
+        exit 1
+fi
+
+# User-supplied dump files must survive cleanup, even when their paths contain spaces.
+USER_DUMP="$TEST_TMP/user supplied dump.txt"
+USER_STRINGS="$TEST_TMP/user supplied strings.txt"
+USER_DUMP_OUTPUT="$TEST_TMP/recovered from supplied dumps.sh"
+objdump -D "$FIXTURE_COPY" > "$USER_DUMP" || exit 1
+objdump -s "$FIXTURE_COPY" > "$USER_STRINGS" || exit 1
+
+if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$USER_DUMP" --stringfile "$USER_STRINGS" \
+        --outputfile "$USER_DUMP_OUTPUT" >"$TEST_TMP/supplied-dumps.out" 2>&1; then
+        cat "$TEST_TMP/supplied-dumps.out" >&2
+        echo "FAIL: decryption using supplied dump files failed" >&2
+        exit 1
+fi
+if [ ! -s "$USER_DUMP" ] || [ ! -s "$USER_STRINGS" ]; then
+        echo "FAIL: user-supplied dump files were removed or truncated" >&2
+        exit 1
+fi
+if ! grep -Fq "I'm a super critical and private script !" "$USER_DUMP_OUTPUT"; then
+        echo "FAIL: supplied-dump recovery lacks expected source text" >&2
+        exit 1
+fi
+
+# Existing output must be rejected without changing its contents.
+EXISTING_OUTPUT="$TEST_TMP/do not overwrite.sh"
+printf 'keep this exact content\n' > "$EXISTING_OUTPUT" || exit 1
+if "$SCRIPT" "$FIXTURE_COPY" --outputfile "$EXISTING_OUTPUT" >"$TEST_TMP/overwrite.out" 2>&1; then
+        echo "FAIL: existing output file was overwritten" >&2
+        exit 1
+fi
+if [ "$(cat "$EXISTING_OUTPUT")" != "keep this exact content" ]; then
+        echo "FAIL: existing output file contents changed" >&2
+        exit 1
+fi
+
 echo "PASS: CLI smoke tests"
