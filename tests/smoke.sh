@@ -288,6 +288,46 @@ if ! grep -Fq "I'm a super critical and private script !" "$FALLBACK_OUTPUT"; th
         exit 1
 fi
 
+# Extra address operands in a call's context must be rejected as ambiguous.
+AMBIGUOUS_ADDR_DUMP="$TEST_TMP/ambiguous ARC4 addresses.txt"
+AMBIGUOUS_ADDR_OUTPUT="$TEST_TMP/no output for ambiguous addresses.sh"
+sed -E "/call.*${ARC4_OFFSET}/i\\  000000: mov edi,0xdead00" "$USER_DUMP" > "$AMBIGUOUS_ADDR_DUMP" || exit 1
+if "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$AMBIGUOUS_ADDR_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$AMBIGUOUS_ADDR_OUTPUT" \
+        >"$TEST_TMP/ambiguous-addresses.out" 2>&1; then
+        echo "FAIL: ambiguous ARC4 argument addresses were accepted" >&2
+        exit 1
+fi
+if ! grep -Fq 'Ambiguous ARC4 argument addresses: more than 14 candidates.' "$TEST_TMP/ambiguous-addresses.out"; then
+        echo "FAIL: ambiguous ARC4 addresses did not trigger the expected guard" >&2
+        cat "$TEST_TMP/ambiguous-addresses.out" >&2
+        exit 1
+fi
+if [ -e "$AMBIGUOUS_ADDR_OUTPUT" ]; then
+        echo "FAIL: ambiguous ARC4 addresses left an output file" >&2
+        exit 1
+fi
+
+# Extra size immediates must be rejected independently of address extraction.
+AMBIGUOUS_SIZE_DUMP="$TEST_TMP/ambiguous ARC4 sizes.txt"
+AMBIGUOUS_SIZE_OUTPUT="$TEST_TMP/no output for ambiguous sizes.sh"
+sed -E "/call.*${ARC4_OFFSET}/i\\  000000: mov DWORD PTR [rsp+0x4],0x20" "$USER_DUMP" > "$AMBIGUOUS_SIZE_DUMP" || exit 1
+if "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$AMBIGUOUS_SIZE_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$AMBIGUOUS_SIZE_OUTPUT" \
+        >"$TEST_TMP/ambiguous-sizes.out" 2>&1; then
+        echo "FAIL: ambiguous ARC4 argument sizes were accepted" >&2
+        exit 1
+fi
+if ! grep -Fq 'Ambiguous ARC4 argument sizes: more than 14 candidates.' "$TEST_TMP/ambiguous-sizes.out"; then
+        echo "FAIL: ambiguous ARC4 sizes did not trigger the expected guard" >&2
+        cat "$TEST_TMP/ambiguous-sizes.out" >&2
+        exit 1
+fi
+if [ -e "$AMBIGUOUS_SIZE_OUTPUT" ]; then
+        echo "FAIL: ambiguous ARC4 sizes left an output file" >&2
+        exit 1
+fi
+
 # Malformed string data must be rejected before any output is installed.
 BAD_STRINGS="$TEST_TMP/malformed strings.txt"
 BAD_OUTPUT="$TEST_TMP/should not exist.sh"
