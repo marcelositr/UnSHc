@@ -571,7 +571,12 @@ int xsh(void)
                 fprintf(stderr, "Decrypted source integrity check failed.\\n");
                 return 1;
         }
-        if (fwrite(text, 1, strlen(text), stdout) != strlen(text) || ferror(stdout)) {
+        if (text_z < 1 || text[text_z - 1] != '\\0') {
+                fprintf(stderr, "Decrypted source is missing its NUL terminator.\\n");
+                return 1;
+        }
+        if (fwrite(text, 1, (size_t)(text_z - 1), stdout) != (size_t)(text_z - 1) ||
+                ferror(stdout)) {
                 fprintf(stderr, "Unable to write recovered source.\\n");
                 return 1;
         }
