@@ -71,6 +71,9 @@ STRINGFILE=""
 CALLFILE="$WORKDIR/calls.txt"
 CALLADDRFILE="$WORKDIR/call-addresses.txt"
 CALLSIZEFILE="$WORKDIR/call-sizes.txt"
+: > "$CALLFILE"
+: > "$CALLADDRFILE"
+: > "$CALLSIZEFILE"
 
 # Remove only files created inside this private directory. User-supplied files
 # are never passed to cleanup.
