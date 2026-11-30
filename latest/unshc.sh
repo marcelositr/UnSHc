@@ -1,4 +1,8 @@
 #!/bin/bash
+# GNU getopt and text utilities must not inherit compatibility modes that
+# change option parsing or make "--" behave as an input filename.
+unset GETOPT_COMPATIBLE POSIXLY_CORRECT
+
 ###################
 # Author: Luiz Otavio Duarte a.k.a. (LOD)
 #  11/03/08 - v0.1
@@ -610,7 +614,7 @@ fi
 # Check the availability of each command needed in this script.
 check_binaries
 
-OPTS=$(unset GETOPT_COMPATIBLE POSIXLY_CORRECT; getopt -o "ha:d:s:o:" -l help,arc4:,dumpfile:,stringfile:,outputfile: -- "$@") || exit_error
+OPTS=$(getopt -o "ha:d:s:o:" -l help,arc4:,dumpfile:,stringfile:,outputfile: -- "$@") || exit_error
 eval set -- "$OPTS"
 
 while [ "$#" -gt 0 ] ; do
