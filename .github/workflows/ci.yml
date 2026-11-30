@@ -28,17 +28,21 @@ jobs:
         run: |
           bash -n latest/unshc.sh
           bash -n release/unshc-0.8.sh
+          bash -n tests/smoke.sh
 
       - name: ShellCheck report (warnings are advisory for now)
         run: |
-          shellcheck --external-sources --severity=warning latest/unshc.sh || status=$?
+          shellcheck --external-sources --severity=warning latest/unshc.sh tests/smoke.sh || status=$?
           if [ "${status:-0}" -gt 1 ]; then
             exit "$status"
           fi
 
       - name: Block on ShellCheck errors
         run: |
-          shellcheck --external-sources --severity=error latest/unshc.sh
+          shellcheck --external-sources --severity=error latest/unshc.sh tests/smoke.sh
+
+      - name: Run command-line smoke tests
+        run: bash tests/smoke.sh
 
       - name: Verify version labels
         run: |
