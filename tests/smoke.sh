@@ -188,9 +188,9 @@ FALLBACK_DUMP="$TEST_TMP/decoy candidate before valid disassembly.txt"
 FALLBACK_OUTPUT="$TEST_TMP/recovered after decoy candidate.sh"
 {
         for ((n = 0; n < 14; n++)); do
-                printf '  %06x: mov DWORD PTR [rsp+0x4],0x10\\n' "$((0x100000 + n * 3))"
-                printf '  %06x: mov edi,0xdead00\\n' "$((0x100001 + n * 3))"
-                printf '  %06x: call 0xffffff\\n' "$((0x100002 + n * 3))"
+                printf '  %06x: mov DWORD PTR [rsp+0x4],0x10\n' "$((0x100000 + n * 3))"
+                printf '  %06x: mov edi,0xdead00\n' "$((0x100001 + n * 3))"
+                printf '  %06x: call 0xffffff\n' "$((0x100002 + n * 3))"
         done
         cat "$USER_DUMP"
 } > "$FALLBACK_DUMP" || exit 1
