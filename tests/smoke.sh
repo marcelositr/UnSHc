@@ -97,6 +97,25 @@ if compgen -G "$NO_MKTEMP_TMP/unshc.*" >/dev/null; then
         exit 1
 fi
 
+# --help only needs the bootstrap tools, not objdump, GCC or text utilities.
+HELP_MINIMAL_BIN="$TEST_TMP/help-minimal-bin"
+HELP_MINIMAL_TMP="$TEST_TMP/help-minimal-tmp"
+mkdir -- "$HELP_MINIMAL_BIN" "$HELP_MINIMAL_TMP" || exit 1
+for dependency in mktemp rm getopt; do
+        dependency_path=$(command -v "$dependency") || exit 1
+        ln -s -- "$dependency_path" "$HELP_MINIMAL_BIN/$dependency" || exit 1
+done
+if ! PATH="$HELP_MINIMAL_BIN" TMPDIR="$HELP_MINIMAL_TMP" "$SCRIPT" --help \
+        >"$TEST_TMP/minimal-help.out" 2>&1; then
+        cat "$TEST_TMP/minimal-help.out" >&2
+        echo "FAIL: --help required non-bootstrap processing dependencies" >&2
+        exit 1
+fi
+if ! grep -Fq 'Usage :' "$TEST_TMP/minimal-help.out"; then
+        echo "FAIL: minimal-dependency --help did not print usage" >&2
+        exit 1
+fi
+
 # Exercise the actual generated key() implementation across 256-byte boundaries.
 KEY_TEST_C="$TEST_TMP/key-boundary-test.c"
 KEY_TEST_BIN="$TEST_TMP/key-boundary-test"
