@@ -511,6 +511,10 @@ if [ -e "$CORRUPT_ADDR_OUTPUT" ] ||
         echo "FAIL: corrupted ARC4 address did not fail safely at source integrity validation" >&2
         exit 1
 fi
+if compgen -G "${CORRUPT_ADDR_OUTPUT}.tmp.*" >/dev/null; then
+        echo "FAIL: corrupted ARC4 address left a temporary output file" >&2
+        exit 1
+fi
 
 # The text buffer is the twelfth ARC4 argument. Replacing its size with opts_z
 # (the eleventh argument) shifts the RC4 stream and must fail the second check.
@@ -583,6 +587,10 @@ if [ -e "$CORRUPT_SIZE_OUTPUT" ] ||
         ! grep -Fq 'Decrypted source integrity check failed.' "$TEST_TMP/corrupted-size.out"; then
         cat "$TEST_TMP/corrupted-size.out" >&2
         echo "FAIL: corrupted text size did not fail safely at source integrity validation" >&2
+        exit 1
+fi
+if compgen -G "${CORRUPT_SIZE_OUTPUT}.tmp.*" >/dev/null; then
+        echo "FAIL: corrupted text size left a temporary output file" >&2
         exit 1
 fi
 
