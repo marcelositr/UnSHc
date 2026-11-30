@@ -624,18 +624,34 @@ while [ "$#" -gt 0 ] ; do
                         clean;
                         exit 0;;
                 -a|--arc4)
+                        if [ -z "$2" ]; then
+                                echo "[-] Empty value for option: [$1]" >&2
+                                exit_error
+                        fi
                         echo "[+] ARC4() offset function call address specified [0x$2]";
                         CALLADDR=$2;
                         shift 2;;
                 -d|--dumpfile)
+                        if [ -z "$2" ]; then
+                                echo "[-] Empty value for option: [$1]" >&2
+                                exit_error
+                        fi
                         echo "[+] Object dump file specified [$2]";
                         DUMPFILE=$2;
                         shift 2;;
                 -s|--stringfile)
+                        if [ -z "$2" ]; then
+                                echo "[-] Empty value for option: [$1]" >&2
+                                exit_error
+                        fi
                         echo "[+] String dump file specified [$2]";
                         STRINGFILE=$2;
                         shift 2;;
                 -o|--outputfile)
+                        if [ -z "$2" ]; then
+                                echo "[-] Empty value for option: [$1]" >&2
+                                exit_error
+                        fi
                         echo "[+] Output file name specified [$2]";
                         OUTPUTFILE=$2;
                         shift 2;;
