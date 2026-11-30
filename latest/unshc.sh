@@ -560,7 +560,7 @@ int xsh(void)
                 fprintf(stderr, "Decrypted source integrity check failed.\\n");
                 return 1;
         }
-        if (printf("%s", text) < 0 || ferror(stdout)) {
+        if (fwrite(text, 1, (size_t)text_z, stdout) != (size_t)text_z || ferror(stdout)) {
                 fprintf(stderr, "Unable to write recovered source.\\n");
                 return 1;
         }
