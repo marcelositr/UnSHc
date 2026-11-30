@@ -523,9 +523,13 @@ int key_with_file(char * file)
         return 0;
 }
 
-void rmarg(char ** argv, char * arg)
+
+
+int xsh(void)
 {
-        for (; argv && *argv && *argv 1, msg1_z);
+        stte_0();
+        key(pswd, pswd_z);
+        arc4(msg1, msg1_z);
         arc4(date, date_z);
         //if (date[0] && date[0]<time(NULL))
         //        return msg1;
