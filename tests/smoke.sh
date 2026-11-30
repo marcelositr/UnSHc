@@ -178,9 +178,10 @@ if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$ANNOTATED_DUMP" \
         echo "FAIL: recovery with hexadecimal call annotations failed" >&2
         exit 1
 fi
-if [ "$(grep -c 'ARC4 address call candidate' "$TEST_TMP/annotated-calls.out")" -ne 1 ]; then
+if ! grep -Fq "ARC4 address call candidate : [0x${ARC4_OFFSET}]" "$TEST_TMP/annotated-calls.out" ||
+        [ "$(grep -c 'ARC4 address call candidate' "$TEST_TMP/annotated-calls.out")" -ne 1 ]; then
         cat "$TEST_TMP/annotated-calls.out" >&2
-        echo "FAIL: parser treated a hexadecimal symbol offset as another call target" >&2
+        echo "FAIL: parser treated a hexadecimal symbol offset as the ARC4 call target" >&2
         exit 1
 fi
 if ! grep -Fq "I'm a super critical and private script !" "$ANNOTATED_OUTPUT"; then
