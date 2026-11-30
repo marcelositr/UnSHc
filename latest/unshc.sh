@@ -46,19 +46,19 @@
 ###################
 VERSION="0.9.0-dev"
 
-OBJDUMP=`which objdump`
-GREP=`which grep`
-CUT=`which cut`
-RM=`which rm`
-UNIQ=`which uniq`
-SORT=`which sort`
-GCC=`which gcc`
-WC=`which wc`
-AWK=`which awk`
-SED=`which sed`
-TR=`which tr`
-HEAD=`which head`
-TAIL=`which tail`
+OBJDUMP=$(command -v objdump 2>/dev/null)
+GREP=$(command -v grep 2>/dev/null)
+CUT=$(command -v cut 2>/dev/null)
+RM=$(command -v rm 2>/dev/null)
+UNIQ=$(command -v uniq 2>/dev/null)
+SORT=$(command -v sort 2>/dev/null)
+GCC=$(command -v gcc 2>/dev/null)
+WC=$(command -v wc 2>/dev/null)
+AWK=$(command -v awk 2>/dev/null)
+SED=$(command -v sed 2>/dev/null)
+TR=$(command -v tr 2>/dev/null)
+HEAD=$(command -v head 2>/dev/null)
+TAIL=$(command -v tail 2>/dev/null)
 
 BINARY=""
 WORKDIR=$(mktemp -d "${TMPDIR:-/tmp}/unshc.XXXXXX") || {
@@ -108,36 +108,15 @@ function exit_error(){
         exit 1
 }
 
-# Check the availability of basic commands usefull for this script
+# Check every external command used by the script before processing input.
 function check_binaries() {
-        if [ ! -x ${OBJDUMP} ]; then
-                echo "[-] Error, cannot execute or find objdump binary"
-                exit_error
-        fi
-        if [ ! -x ${GREP} ]; then
-                echo "[-] Error, cannot execute or find grep binary"
-                exit_error
-        fi
-        if [ ! -x ${CUT} ]; then
-                echo "[-] Error, cannot execute or find cut binary"
-                exit_error
-        fi
-        if [ ! -x ${UNIQ} ]; then
-                echo "[-] Error, cannot execute or find uniq binary"
-                exit_error
-        fi
-        if [ ! -x ${SORT} ]; then
-                echo "[-] Error, cannot execute or find sort binary"
-                exit_error
-        fi
-        if [ ! -x ${GCC} ]; then
-                echo "[-] Error, cannot execute or find gcc binary"
-                exit_error
-        fi
-        if [ ! -x ${WC} ]; then
-                echo "[-] Error, cannot execute or find wc binary"
-                exit_error
-        fi
+        local command_name
+        for command_name in objdump grep cut rm uniq sort gcc wc awk sed tr head tail mktemp chmod getopt; do
+                if ! command -v "$command_name" >/dev/null 2>&1; then
+                        echo "[-] Error, required command not found: $command_name" >&2
+                        exit_error
+                fi
+        done
 }
 
 # Create dump files of encrypted script
@@ -671,6 +650,11 @@ while [ "$#" -gt 0 ] ; do
                         shift 1;;
         esac
 done
+
+if [ -n "$CALLADDR" ] && [[ ! "$CALLADDR" =~ ^[[:xdigit:]]+$ ]]; then
+        echo "[-] Invalid ARC4 offset. Use hexadecimal digits without the 0x prefix." >&2
+        exit_error
+fi
 
 if [ -z "$BINARY" ] || [ ! -f "$BINARY" ] || [ ! -r "$BINARY" ]; then
         echo "[-] Error, input file is missing, not regular, or unreadable: [$BINARY]" >&2
