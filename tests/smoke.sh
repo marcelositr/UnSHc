@@ -141,6 +141,20 @@ if ! grep -Fq 'Invalid ARC4 offset' "$TEST_TMP/offset.out"; then
         exit 1
 fi
 
+# Required option values must not silently fall back to defaults when empty.
+for empty_option in --arc4 --dumpfile --stringfile --outputfile; do
+        empty_option_log="$TEST_TMP/empty-${empty_option#--}.out"
+        if "$SCRIPT" "$empty_option" "" "$INPUT" >"$empty_option_log" 2>&1; then
+                echo "FAIL: empty value for $empty_option was accepted" >&2
+                exit 1
+        fi
+        if ! grep -Fq "Empty value for option: [$empty_option]" "$empty_option_log"; then
+                echo "FAIL: empty value for $empty_option produced the wrong diagnostic" >&2
+                cat "$empty_option_log" >&2
+                exit 1
+        fi
+done
+
 for empty_option in --arc4 --dumpfile --stringfile --outputfile; do
         empty_option_log="$TEST_TMP/empty-${empty_option#--}.out"
         if "$SCRIPT" "$empty_option" "" "$INPUT" >"$empty_option_log" 2>&1; then
