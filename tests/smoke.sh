@@ -143,6 +143,27 @@ if ! grep -Fq "I'm a super critical and private script !" "$USER_DUMP_OUTPUT"; t
         exit 1
 fi
 
+# User-supplied dump paths beginning with '-' must not be parsed as grep options.
+LEADING_DASH_DUMP="$TEST_TMP/-user dump.txt"
+LEADING_DASH_STRINGS="$TEST_TMP/-user strings.txt"
+LEADING_DASH_DUMP_OUTPUT="$TEST_TMP/recovered from leading-dash dumps.sh"
+cp -- "$USER_DUMP" "$LEADING_DASH_DUMP" || exit 1
+cp -- "$USER_STRINGS" "$LEADING_DASH_STRINGS" || exit 1
+if ! (
+        cd "$TEST_TMP" &&
+                "$SCRIPT" "$FIXTURE_COPY" --dumpfile="-user dump.txt" \
+                        --stringfile="-user strings.txt" \
+                        --outputfile="$LEADING_DASH_DUMP_OUTPUT"
+) >"$TEST_TMP/leading-dash-dumps.out" 2>&1; then
+        cat "$TEST_TMP/leading-dash-dumps.out" >&2
+        echo "FAIL: supplied dump paths beginning with '-' were rejected" >&2
+        exit 1
+fi
+if ! cmp -s "$ROOT/sample/test.sh" "$LEADING_DASH_DUMP_OUTPUT"; then
+        echo "FAIL: leading-dash supplied dumps recovered incorrect source" >&2
+        exit 1
+fi
+
 # An output path beginning with '-' must be treated as a path, not an mktemp option.
 LEADING_DASH_OUTPUT="$TEST_TMP/-recovered source.sh"
 if ! (
