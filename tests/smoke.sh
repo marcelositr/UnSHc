@@ -81,42 +81,49 @@ static void reference_key(unsigned char state[256], unsigned char *index,
 {
         size_t offset = 0;
 
-        while (offset < length) {
-                size_t remaining = length - offset;
-                size_t chunk = remaining > 256 ? 256 : remaining;
+        while (length > 0) {
+                unsigned int remaining_steps = 256U - *index;
 
-                for (size_t i = 0; i < 256; i++) {
-                        unsigned char tmp = state[i];
+                for (unsigned int step = 0; step < remaining_steps; step++) {
+                        unsigned char tmp = state[*index];
                         *index += tmp;
-                        *index += data[offset + (i % chunk)];
-                        state[i] = state[*index];
+                        *index += data[offset + (*index % length)];
+                        state[*index] = state[*index];
                         state[*index] = tmp;
                 }
-                offset += chunk;
+                if (length <= 256)
+                        break;
+                offset += 256;
+                length -= 256;
         }
 }
 
 int main(void)
 {
         const size_t lengths[] = {1, 255, 256, 257, 511, 512, 513, 1024};
+        const unsigned char starts[] = {0, 1, 94, 255};
         unsigned char data[1024], expected[256], expected_index;
 
         for (size_t i = 0; i < sizeof(data); i++)
                 data[i] = (unsigned char)((i * 73U + 19U) & 0xffU);
 
-        for (size_t n = 0; n < sizeof(lengths) / sizeof(lengths[0]); n++) {
-                stte_0();
-                for (size_t i = 0; i < sizeof(expected); i++)
-                        expected[i] = (unsigned char)i;
-                expected_index = 0;
+        for (size_t start = 0; start < sizeof(starts); start++) {
+                for (size_t n = 0; n < sizeof(lengths) / sizeof(lengths[0]); n++) {
+                        stte_0();
+                        for (size_t i = 0; i < sizeof(expected); i++)
+                                expected[i] = (unsigned char)i;
+                        indx = starts[start];
+                        expected_index = starts[start];
 
-                key(data, (int)lengths[n]);
-                reference_key(expected, &expected_index, data, lengths[n]);
+                        key(data, (int)lengths[n]);
+                        reference_key(expected, &expected_index, data, lengths[n]);
 
-                if (memcmp(stte, expected, sizeof(stte)) != 0 ||
-                        kndx != expected_index) {
-                        fprintf(stderr, "key() mismatch at length %zu\n", lengths[n]);
-                        return 1;
+                        if (memcmp(stte, expected, sizeof(stte)) != 0 ||
+                                kndx != expected_index) {
+                                fprintf(stderr, "key() mismatch at start %u, length %zu\n",
+                                        starts[start], lengths[n]);
+                                return 1;
+                        }
                 }
         }
         return 0;
