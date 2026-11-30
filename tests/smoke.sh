@@ -11,7 +11,7 @@ if ! grep -Fq 'Ambiguous ARC4 argument addresses: more than 14 candidates.' "$SC
 fi
 
 # Password extraction must validate bounded sizes and exact recovered byte counts.
-if ! grep -Eq '^[[:space:]]*KEY_ADDR=\$\{KEY_ADDR,,\}
+if ! grep -Eq '^[[:space:]]*KEY_ADDR=\$\{KEY_ADDR,,\}$' "$SCRIPT" || ! grep -Eq '^[[:space:]]*KEY_SIZE=\$\{KEY_SIZE,,\}$' "$SCRIPT"; then
         echo "FAIL: password extraction does not normalize hexadecimal operands" >&2
         exit 1
 fi
