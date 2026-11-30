@@ -114,7 +114,7 @@ function exit_error(){
 # Check every external command used by the script before processing input.
 function check_binaries() {
         local command_name
-        for command_name in objdump grep cut rm uniq sort gcc wc awk sed tr head tail mktemp chmod getopt; do
+        for command_name in objdump grep cut rm uniq sort gcc wc awk sed tr head tail mktemp chmod getopt ln; do
                 if ! command -v "$command_name" >/dev/null 2>&1; then
                         echo "[-] Error, required command not found: $command_name" >&2
                         exit_error
@@ -755,14 +755,28 @@ chmod +x "$TMPBINARY" || exit_error
 if [ -z "$OUTPUTFILE" ]; then
         OUTPUTFILE="${BINARY%.sh.x}.sh"
 fi
-if [ -e "$OUTPUTFILE" ]; then
+if [ -e "$OUTPUTFILE" ] || [ -L "$OUTPUTFILE" ]; then
         echo "[-] Refusing to overwrite existing output file: [$OUTPUTFILE]" >&2
         exit_error
 fi
-if ! (set -o noclobber; "$TMPBINARY" > "$OUTPUTFILE"); then
-        echo "[-] Error writing output file: [$OUTPUTFILE]" >&2
+TEMP_OUTPUT=$(mktemp "${OUTPUTFILE}.tmp.XXXXXX") || {
+        echo "[-] Error creating temporary output file beside [$OUTPUTFILE]" >&2
+        exit_error
+}
+if ! "$TMPBINARY" > "$TEMP_OUTPUT"; then
+        "$RM" -f -- "$TEMP_OUTPUT"
+        echo "[-] Decryption failed while writing output: [$OUTPUTFILE]" >&2
         exit_error
 fi
+if ! ln -- "$TEMP_OUTPUT" "$OUTPUTFILE"; then
+        "$RM" -f -- "$TEMP_OUTPUT"
+        echo "[-] Unable to create output without overwriting an existing path: [$OUTPUTFILE]" >&2
+        exit_error
+fi
+"$RM" -f -- "$TEMP_OUTPUT" || {
+        echo "[-] Output was created, but temporary output cleanup failed." >&2
+        exit_error
+}
 
 echo "[*] Retrieving initial source code in [$OUTPUTFILE]"
 echo "[*] All done!"
