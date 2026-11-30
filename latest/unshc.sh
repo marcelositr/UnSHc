@@ -644,8 +644,8 @@ while [ "$#" -gt 0 ] ; do
         esac
 done
 
-if [ -n "$CALLADDR" ] && [[ ! "$CALLADDR" =~ ^[[:xdigit:]]+$ ]]; then
-        echo "[-] Invalid ARC4 offset. Use hexadecimal digits without the 0x prefix." >&2
+if [ -n "$CALLADDR" ] && { [[ ! "$CALLADDR" =~ ^[[:xdigit:]]+$ ]] || [ "${#CALLADDR}" -gt 16 ]; }; then
+        echo "[-] Invalid ARC4 offset. Use up to 16 hexadecimal digits without the 0x prefix." >&2
         exit_error
 fi
 # GNU objdump emits lowercase hexadecimal addresses; normalize user input.
