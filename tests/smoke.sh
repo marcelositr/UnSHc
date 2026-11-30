@@ -95,6 +95,16 @@ if "$SCRIPT" --definitely-invalid "$INPUT" >"$TEST_TMP/invalid.out" 2>&1; then
         exit 1
 fi
 
+if "$SCRIPT" -- "$INPUT" "$INPUT" >"$TEST_TMP/extra-positional.out" 2>&1; then
+        echo "FAIL: extra positional input after -- was accepted" >&2
+        exit 1
+fi
+if ! grep -Fq "Unexpected extra argument: [$INPUT]" "$TEST_TMP/extra-positional.out"; then
+        echo "FAIL: extra positional input after -- produced the wrong diagnostic" >&2
+        cat "$TEST_TMP/extra-positional.out" >&2
+        exit 1
+fi
+
 if "$SCRIPT" --arc4 'not-hex' "$INPUT" >"$TEST_TMP/offset.out" 2>&1; then
         echo "FAIL: non-hexadecimal ARC4 offset was accepted" >&2
         exit 1
