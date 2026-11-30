@@ -177,7 +177,9 @@ function extract_variables_from_binary(){
         i=3
         # Retrieve ordered list of size var and append it to "$CALLSIZEFILE"
         while [[ $($WC -l < "$CALLSIZEFILE") -ne 14 ]]; do
-                $GREP -B $i "call.*$CALLADDR" "$DUMPFILE" | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]+,)" | $GREP -Eo "(0x[0-9a-f]+)" | $GREP -Ev "0x[0-9a-f]{6,}" > "$CALLSIZEFILE"
+                # AT&T syntax places immediates before a comma; Intel syntax
+                # commonly places them at the end of the instruction line.
+                "$GREP" -B "$i" "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -v "$CALLADDR" | "$GREP" -Eo "0x[0-9a-f]+([,]|$)" | "$GREP" -Eo "0x[0-9a-f]+" | "$GREP" -Ev "0x[0-9a-f]{6,}" > "$CALLSIZEFILE"
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Unable to extract sizes of 14 arc4 args with ARC4 address call [0x$CALLADDR]..."
