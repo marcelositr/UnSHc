@@ -623,4 +623,33 @@ if [ "$(cat "$EXISTING_OUTPUT")" != "keep this exact content" ]; then
         exit 1
 fi
 
+# Existing symlinks, including dangling symlinks, must never be replaced.
+SYMLINK_TARGET="$TEST_TMP/symlink target.txt"
+SYMLINK_OUTPUT="$TEST_TMP/symlink output.sh"
+printf 'preserve symlink target\n' > "$SYMLINK_TARGET" || exit 1
+ln -s -- "$SYMLINK_TARGET" "$SYMLINK_OUTPUT" || exit 1
+if "$SCRIPT" "$FIXTURE_COPY" --outputfile "$SYMLINK_OUTPUT" \
+        >"$TEST_TMP/symlink-overwrite.out" 2>&1; then
+        echo "FAIL: existing output symlink was replaced" >&2
+        exit 1
+fi
+if [ ! -L "$SYMLINK_OUTPUT" ] ||
+        [ "$(cat "$SYMLINK_TARGET")" != "preserve symlink target" ]; then
+        echo "FAIL: output symlink or its target was modified" >&2
+        exit 1
+fi
+
+DANGLING_SYMLINK_OUTPUT="$TEST_TMP/dangling output.sh"
+DANGLING_SYMLINK_TARGET="$TEST_TMP/missing symlink target"
+ln -s -- "$DANGLING_SYMLINK_TARGET" "$DANGLING_SYMLINK_OUTPUT" || exit 1
+if "$SCRIPT" "$FIXTURE_COPY" --outputfile "$DANGLING_SYMLINK_OUTPUT" \
+        >"$TEST_TMP/dangling-symlink-overwrite.out" 2>&1; then
+        echo "FAIL: dangling output symlink was replaced" >&2
+        exit 1
+fi
+if [ ! -L "$DANGLING_SYMLINK_OUTPUT" ] || [ -e "$DANGLING_SYMLINK_TARGET" ]; then
+        echo "FAIL: dangling output symlink was modified or target created" >&2
+        exit 1
+fi
+
 echo "PASS: CLI smoke tests"
