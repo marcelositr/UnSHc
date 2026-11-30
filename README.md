@@ -29,8 +29,8 @@ The historical project also has separate architecture-specific variants:
 - Bash 4 or newer
 - GNU Binutils (`objdump`)
 - GCC
-- Standard command-line utilities: `grep`, `coreutils`, `sed`, and `awk`
-  (including `getopt`, `mktemp`, and `mv`)
+- Standard command-line utilities: GNU `grep`, GNU Coreutils, GNU `sed`,
+  `awk`, and `getopt` from util-linux.
 
 The script checks for its required commands before processing an input file.
 
