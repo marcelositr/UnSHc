@@ -194,6 +194,7 @@ for context in 2 3 4 5 6 7 8 9; do
                 break
         fi
 done
+SIZE_CONTEXT=""
 for context in 2 3 4 5 6 7 8 9; do
         mapfile -t ARC4_SIZES < <(
                 grep -iB "$context" -E "$CALL_PATTERN" "$USER_DUMP" |
@@ -204,6 +205,7 @@ for context in 2 3 4 5 6 7 8 9; do
                         tr "[:upper:]" "[:lower:]"
         )
         if [ "${#ARC4_SIZES[@]}" -eq 14 ]; then
+                SIZE_CONTEXT=$context
                 break
         fi
 done
@@ -249,13 +251,35 @@ if [ "${ARC4_SIZES[10]}" = "${ARC4_SIZES[11]}" ]; then
         echo "FAIL: fixture cannot distinguish opts_z from text_z" >&2
         exit 1
 fi
-if [ "$(grep -Eio "${ARC4_SIZES[11]}([,]|$)" "$USER_DUMP" | wc -l)" -ne 1 ]; then
-        echo "FAIL: text-size candidate is not unique in the fixture disassembly" >&2
+ARC4_SIZE_CONTEXT="$TEST_TMP/ARC4 size context.txt"
+grep -iB "$SIZE_CONTEXT" -E "$CALL_PATTERN" "$USER_DUMP" |
+        grep -ivE "$CALL_PATTERN" > "$ARC4_SIZE_CONTEXT" || exit 1
+TEXT_SIZE_LINE=$(awk '
+        {
+                rest = $0
+                while (match(rest, /0[xX][[:xdigit:]]+([,]|$)/)) {
+                        token = substr(rest, RSTART, RLENGTH)
+                        value = token
+                        sub(/,$/, "", value)
+                        if (length(value) - 2 < 6) {
+                                seen++
+                                if (seen == 12) {
+                                        print $0
+                                        exit
+                                }
+                        }
+                        rest = substr(rest, RSTART + RLENGTH)
+                }
+        }
+' "$ARC4_SIZE_CONTEXT")
+if [ -z "$TEXT_SIZE_LINE" ] || [ "$(grep -Fxc -- "$TEXT_SIZE_LINE" "$USER_DUMP")" -ne 1 ]; then
+        echo "FAIL: could not identify a unique text-size instruction in the ARC4 context" >&2
         exit 1
 fi
-if ! awk -v old="${ARC4_SIZES[11]}" -v replacement="${ARC4_SIZES[10]}" '
+if ! awk -v target_line="$TEXT_SIZE_LINE" -v old="${ARC4_SIZES[11]}" \
+        -v replacement="${ARC4_SIZES[10]}" '
         BEGIN { old = tolower(old) }
-        {
+        !changed && $0 == target_line {
                 rest = $0
                 output = ""
                 while (match(rest, /0[xX][[:xdigit:]]+([,]|$)/)) {
@@ -272,7 +296,9 @@ if ! awk -v old="${ARC4_SIZES[11]}" -v replacement="${ARC4_SIZES[10]}" '
                         rest = substr(rest, RSTART + RLENGTH)
                 }
                 print output rest
+                next
         }
+        { print }
         END { if (!changed) exit 1 }
 ' "$USER_DUMP" > "$CORRUPT_SIZE_DUMP"; then
         echo "FAIL: could not construct the corrupted text-size fixture" >&2
