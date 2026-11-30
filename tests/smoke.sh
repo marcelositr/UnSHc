@@ -90,6 +90,20 @@ else
         exit 1
 fi
 
+# External getopt compatibility mode must not alter parsing or execute option text.
+GETOPT_MARKER="$TEST_TMP/getopt command injection marker"
+GETOPT_PAYLOAD="\$(touch \"$GETOPT_MARKER\")"
+if ! GETOPT_COMPATIBLE=1 "$SCRIPT" --outputfile "$GETOPT_PAYLOAD" --help \
+        >"$TEST_TMP/getopt-compatible.out" 2>&1; then
+        cat "$TEST_TMP/getopt-compatible.out" >&2
+        echo "FAIL: GETOPT_COMPATIBLE changed the command-line parser" >&2
+        exit 1
+fi
+if [ -e "$GETOPT_MARKER" ]; then
+        echo "FAIL: option text was evaluated as a command" >&2
+        exit 1
+fi
+
 if "$SCRIPT" --definitely-invalid "$INPUT" >"$TEST_TMP/invalid.out" 2>&1; then
         echo "FAIL: unknown option was accepted" >&2
         exit 1
@@ -183,6 +197,20 @@ if [ ! -s "$USER_DUMP" ] || [ ! -s "$USER_STRINGS" ]; then
 fi
 if ! grep -Fq "I'm a super critical and private script !" "$USER_DUMP_OUTPUT"; then
         echo "FAIL: supplied-dump recovery lacks expected source text" >&2
+        exit 1
+fi
+
+# POSIXLY_CORRECT must not break the documented option-after-input syntax.
+POSIX_OUTPUT="$TEST_TMP/recovered with POSIXLY_CORRECT.sh"
+if ! POSIXLY_CORRECT=1 "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$USER_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$POSIX_OUTPUT" \
+        >"$TEST_TMP/posixly-correct.out" 2>&1; then
+        cat "$TEST_TMP/posixly-correct.out" >&2
+        echo "FAIL: POSIXLY_CORRECT changed the documented CLI argument order" >&2
+        exit 1
+fi
+if ! cmp -s "$ROOT/sample/test.sh" "$POSIX_OUTPUT"; then
+        echo "FAIL: POSIXLY_CORRECT run recovered incorrect source" >&2
         exit 1
 fi
 
