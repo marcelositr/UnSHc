@@ -200,6 +200,12 @@ function extract_variables_from_binary(){
                         echo "[-] Invalid address or size in ARC4 argument list." >&2
                         return 1
                 fi
+                # Bound the hexadecimal representation before Bash arithmetic.
+                # This prevents oversized values from wrapping around intmax_t.
+                if [ "${#NBYTES}" -gt 18 ]; then
+                        echo "[-] ARC4 argument size representation is too large." >&2
+                        return 1
+                fi
                 NBYTES_VALUE=$((NBYTES))
                 if [ "$NBYTES_VALUE" -lt 1 ] || [ "$NBYTES_VALUE" -gt 1048576 ]; then
                         echo "[-] ARC4 argument size is outside the supported range." >&2
@@ -340,6 +346,11 @@ function extract_password_from_binary(){
         echo -e "\t[+] PWD size found : [$KEY_SIZE]"
         if [[ ! "$KEY_ADDR" =~ ^0x[[:xdigit:]]{6,}$ || ! "$KEY_SIZE" =~ ^0x[[:xdigit:]]+$ ]]; then
                 echo "[-] Extracted password address or size is invalid." >&2
+                exit_error
+        fi
+        # Bound the hexadecimal representation before Bash arithmetic.
+        if [ "${#KEY_SIZE}" -gt 18 ]; then
+                echo "[-] Extracted password size representation is too large." >&2
                 exit_error
         fi
         KEY_SIZE_VALUE=$((KEY_SIZE))
