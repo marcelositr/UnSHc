@@ -101,18 +101,18 @@ j=0
 
 # Simple usage help / man
 function usage(){
-        printf "[*] Usage : $0 [OPTIONS] <file.sh.x>\n"
+        printf '[*] Usage : %s [OPTIONS] <file.sh.x>\n' "$0"
         printf "\t -h | --help                          : print this help message\n"
         printf "\t -a OFFSET | --arc4 OFFSET            : specify the arc4() offset arbitrarily (without 0x prefix)\n"
         printf "\t -d DUMPFILE | --dumpfile DUMPFILE    : provide an object dump file (objdump -D script.sh.x > DUMPFILE)\n"
         printf "\t -s STRFILE | --stringfile STRFILE    : provide a string dump file (objdump -s script.sh.x > STRFILE)\n"
         printf "\t -o OUTFILE | --outputfile OUTFILE    : indicate the output file name\n\n"
         printf "[*] e.g : \n"
-        printf "\t$0 script.sh.x\n"
-        printf "\t$0 script.sh.x -o script_decrypted.sh\n"
-        printf "\t$0 script.sh.x -a 400f9b\n"
-        printf "\t$0 script.sh.x -d /tmp/dumpfile -s /tmp/strfile\n"
-        printf "\t$0 script.sh.x -a 400f9b -d /tmp/dumpfile -s /tmp/strfile -o script_decrypted.sh\n"
+        printf '\t%s script.sh.x\n' "$0"
+        printf '\t%s script.sh.x -o script_decrypted.sh\n' "$0"
+        printf '\t%s script.sh.x -a 400f9b\n' "$0"
+        printf '\t%s script.sh.x -d /tmp/dumpfile -s /tmp/strfile\n' "$0"
+        printf '\t%s script.sh.x -a 400f9b -d /tmp/dumpfile -s /tmp/strfile -o script_decrypted.sh\n' "$0"
 }
 
 # Clean error exit function. EXIT trap performs private-temp cleanup.
