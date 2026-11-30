@@ -10,6 +10,17 @@ if ! grep -Fq 'Ambiguous ARC4 argument addresses: more than 14 candidates.' "$SC
         exit 1
 fi
 
+# Password extraction must validate bounded sizes and exact recovered byte counts.
+for check in 'Extracted password size representation is too large.' \
+        'Extracted password size is outside the supported range.' \
+        'Extracted password data is incomplete or malformed.' \
+        '[ "${#STRING}" -ne "$((KEY_SIZE_VALUE * 2))" ]'; do
+        if ! grep -Fq "$check" "$SCRIPT"; then
+                echo "FAIL: password extraction is missing validation: $check" >&2
+                exit 1
+        fi
+done
+
 # Both SHc integrity pairs must be checked by the generated C engine.
 for check in 'arc4(tst1, tst1_z);' 'key(tst1, tst1_z);' 'arc4(chk1, chk1_z);' \
         'arc4(tst2, tst2_z);' 'key(tst2, tst2_z);' 'arc4(chk2, chk2_z);' \
