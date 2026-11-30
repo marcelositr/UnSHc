@@ -3,6 +3,16 @@
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 SCRIPT="$ROOT/latest/unshc.sh"
 
+# Both SHc integrity pairs must be checked by the generated C engine.
+for check in 'arc4(tst1, tst1_z);' 'key(tst1, tst1_z);' 'arc4(chk1, chk1_z);' \
+        'arc4(tst2, tst2_z);' 'key(tst2, tst2_z);' 'arc4(chk2, chk2_z);' \
+        'memcmp(tst1, chk1, tst1_z)' 'memcmp(tst2, chk2, tst2_z)'; do
+        if ! grep -Fq "$check" "$SCRIPT"; then
+                echo "FAIL: missing SHc integrity check: $check" >&2
+                exit 1
+        fi
+done
+
 # UnSHc must never launch a shell or another process from the generated C engine.
 if grep -Eq '\b(execvp|execv|execl|execle|execlp|execve|system|popen)\s*\(' "$SCRIPT"; then
         echo "FAIL: generated C engine contains a process-execution primitive" >&2
