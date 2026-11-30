@@ -200,6 +200,11 @@ function extract_variables_from_binary(){
                         echo "[-] Invalid address or size in ARC4 argument list." >&2
                         return 1
                 fi
+                NBYTES_VALUE=$((NBYTES))
+                if [ "$NBYTES_VALUE" -lt 1 ] || [ "$NBYTES_VALUE" -gt 1048576 ]; then
+                        echo "[-] ARC4 argument size is outside the supported range." >&2
+                        return 1
+                fi
         echo -e "\t[$x] Working with var address at offset [$i] ($NBYTES bytes)"
         # Some diferences in assembly.
         # We can have:
@@ -251,8 +256,13 @@ function extract_variables_from_binary(){
         # Change string to begin in the line index.
         STRING=${STRING:$((2*$LASTBYTE))}
         # Cut the string to the number off bytes of the variable.
-        STRING=${STRING:0:$(($NBYTES * 2))}
+        STRING=${STRING:0:$(($NBYTES_VALUE * 2))}
+        if [[ ! "$STRING" =~ ^[[:xdigit:]]+$ ]] || [ "${#STRING}" -ne "$((NBYTES_VALUE * 2))" ]; then
+                echo "[-] Extracted ARC4 argument data is incomplete or malformed." >&2
+                return 1
+        fi
 
+        # We need to convert to a \x??\x?? structure so:
         # We need to convert to a \x??\x?? structure so:
         FINALSTRING=""
         for ((i = 0; i < $((${#STRING} /2 )); i++)); do
@@ -310,7 +320,7 @@ function define_variable() {
 function extract_password_from_binary(){
         echo "[*] Extracting password..."
         KEY_ADDR=""
-        KEY_SIZE=""
+                KEY_SIZE=$("$GREP" -B 3 -m 1 "call" "$CALLFILE" | "$GREP" mov | "$GREP" -v "$KEY_ADDR" | "$GREP" -v movb | "$GREP" -oE "0x[[:xdigit:]]+" | "$HEAD" -n 1)
 
         # Initialize the number of line before CALLADDR to watch
         i=5
@@ -318,7 +328,7 @@ function extract_password_from_binary(){
                 "$GREP" -B "$i" -m 1 "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -v "$CALLADDR" > "$CALLFILE"
                 #cat $CALLFILE
                 # Adjust these two next line to grep right addr & size value (depending on your architecture)
-                KEY_ADDR=$("$GREP" -B 3 -m 1 "call" "$CALLFILE" | $GREP mov | $GREP -oE "0x[0-9a-z]{6,}+" | $HEAD -n 1)
+                KEY_ADDR=$("$GREP" -B 3 -m 1 "call" "$CALLFILE" | "$GREP" mov | "$GREP" -oE "0x[[:xdigit:]]{6,}" | "$HEAD" -n 1)
                 KEY_SIZE=$($GREP -B 3 -m 1 "call" $CALLFILE | $GREP mov | "$GREP" -v "$KEY_ADDR" | "$GREP" -v movb | $GREP -oE "0x[0-9a-z]+" | $HEAD -n 1)
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
@@ -328,8 +338,17 @@ function extract_password_from_binary(){
         done
         echo -e "\t[+] PWD address found : [$KEY_ADDR]"
         echo -e "\t[+] PWD size found : [$KEY_SIZE]"
+        if [[ ! "$KEY_ADDR" =~ ^0x[[:xdigit:]]{6,}$ || ! "$KEY_SIZE" =~ ^0x[[:xdigit:]]+$ ]]; then
+                echo "[-] Extracted password address or size is invalid." >&2
+                exit_error
+        fi
+        KEY_SIZE_VALUE=$((KEY_SIZE))
+        if [ "$KEY_SIZE_VALUE" -lt 1 ] || [ "$KEY_SIZE_VALUE" -gt 1048576 ]; then
+                echo "[-] Extracted password size is outside the supported range." >&2
+                exit_error
+        fi
 
-        # Defining the address without 0x.
+        KEY=$(echo "$KEY_ADDR" | "$CUT" -d "x" -f 2)
         KEY=$(echo $KEY_ADDR | $CUT -d 'x' -f 2)
         # Like the other NLINES
         NLINES=$(( ($KEY_SIZE / 16) +2 ))
@@ -338,7 +357,12 @@ function extract_password_from_binary(){
         # Extract PWD from STRINGFILE
         STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
         STRING=${STRING:$((2*$LASTBYTE))}
-        STRING=${STRING:0:$(($KEY_SIZE * 2))}
+        STRING=${STRING:0:$(($KEY_SIZE_VALUE * 2))}
+        if [[ ! "$STRING" =~ ^[[:xdigit:]]+$ ]] || [ "${#STRING}" -ne "$((KEY_SIZE_VALUE * 2))" ]; then
+                echo "[-] Extracted password data is incomplete or malformed." >&2
+                exit_error
+        fi
+        # Encode / rewrite PWD in the \x??\x?? format
         # Encode / rewrite PWD in the \x??\x?? format
         FINALSTRING=""
         for ((i=0;i<$((${#STRING} /2 ));i++)); do
