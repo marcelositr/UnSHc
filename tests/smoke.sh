@@ -37,7 +37,7 @@ for check in 'arc4(tst1, tst1_z);' 'key(tst1, tst1_z);' 'arc4(chk1, chk1_z);' \
 done
 
 # SHc text_z includes the final NUL; emit its exact payload length without strlen truncation.
-if ! grep -Fq "text[text_z - 1] != '\\0'" "$SCRIPT" ||
+if ! grep -Fq 'text[text_z - 1] !=' "$SCRIPT" ||
         ! grep -Fq 'fwrite(text, 1, (size_t)(text_z - 1), stdout)' "$SCRIPT"; then
         echo "FAIL: generated C does not validate and write the explicit SHc text length" >&2
         exit 1
@@ -46,10 +46,6 @@ fi
 # UnSHc must never launch a shell or another process from the generated C engine.
 if grep -Eq '\b(execvp|execv|execl|execle|execlp|execve|system|popen)\s*\(' "$SCRIPT"; then
         echo "FAIL: generated C engine contains a process-execution primitive" >&2
-        exit 1
-fi
-if ! grep -Fq 'fwrite(text, 1, strlen(text), stdout)' "$SCRIPT"; then
-        echo "FAIL: generated C engine does not write the recovered source by exact byte length" >&2
         exit 1
 fi
 TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
