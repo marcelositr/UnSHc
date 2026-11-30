@@ -143,6 +143,22 @@ if ! grep -Fq "I'm a super critical and private script !" "$USER_DUMP_OUTPUT"; t
         exit 1
 fi
 
+# An output path beginning with '-' must be treated as a path, not an mktemp option.
+LEADING_DASH_OUTPUT="$TEST_TMP/-recovered source.sh"
+if ! (
+        cd "$TEST_TMP" &&
+                "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$USER_DUMP" \
+                        --stringfile "$USER_STRINGS" --outputfile=-recovered\ source.sh
+) >"$TEST_TMP/leading-dash-output.out" 2>&1; then
+        cat "$TEST_TMP/leading-dash-output.out" >&2
+        echo "FAIL: output path beginning with '-' was rejected" >&2
+        exit 1
+fi
+if ! cmp -s "$ROOT/sample/test.sh" "$LEADING_DASH_OUTPUT"; then
+        echo "FAIL: leading-dash output path recovered incorrect source" >&2
+        exit 1
+fi
+
 # Explicit ARC4 offsets are case-insensitive hexadecimal input.
 ARC4_OFFSET=$(grep -m 1 'ARC4 address call candidate' "$TEST_TMP/decrypt.out" | sed 's/.*0x//; s/].*//')
 if [ -z "$ARC4_OFFSET" ]; then
