@@ -123,6 +123,27 @@ if ! grep -Fq "I'm a super critical and private script !" "$UPPER_OUTPUT"; then
         exit 1
 fi
 
+# Intel-syntax disassembly is another supported GNU objdump presentation.
+INTEL_DUMP="$TEST_TMP/intel syntax dump.txt"
+INTEL_OUTPUT="$TEST_TMP/recovered from intel syntax.sh"
+if objdump -D -M intel "$FIXTURE_COPY" > "$INTEL_DUMP" 2>"$TEST_TMP/intel-objdump.err"; then
+        if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$INTEL_DUMP" \
+                --stringfile "$USER_STRINGS" --outputfile "$INTEL_OUTPUT" \
+                >"$TEST_TMP/intel-recovery.out" 2>&1; then
+                cat "$TEST_TMP/intel-recovery.out" >&2
+                echo "FAIL: recovery using Intel-syntax disassembly failed" >&2
+                exit 1
+        fi
+        if ! grep -Fq "I'm a super critical and private script !" "$INTEL_OUTPUT"; then
+                echo "FAIL: Intel-syntax disassembly recovered incorrect source" >&2
+                exit 1
+        fi
+else
+        echo "FAIL: GNU objdump does not support Intel syntax on this runner" >&2
+        cat "$TEST_TMP/intel-objdump.err" >&2
+        exit 1
+fi
+
 # Malformed string data must be rejected before any output is installed.
 BAD_STRINGS="$TEST_TMP/malformed strings.txt"
 BAD_OUTPUT="$TEST_TMP/should not exist.sh"
