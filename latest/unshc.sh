@@ -438,12 +438,8 @@ static char pswd [] = "$VAR_PSWD";
 #include <sys/stat.h>
 #include <sys/types.h>
 
-#include <errno.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <time.h>
-#include <unistd.h>
 
 /* 'Alleged RC4' */
 
@@ -529,45 +525,7 @@ int key_with_file(char * file)
 
 void rmarg(char ** argv, char * arg)
 {
-        for (; argv && *argv && *argv != arg; argv++);
-        for (; argv && *argv; argv++)
-                *argv = argv[1];
-}
-
-// Update 18/11/2015 : Update "mask" casting from "unsigned" to "unsigned long".
-int chkenv(int argc)
-{
-        char buff[512];
-        unsigned mask, m;
-        int l, a, c;
-        char * string;
-        extern char ** environ;
-
-        mask  = (unsigned long)chkenv;
-        mask ^= (unsigned)getpid() * ~mask;
-        sprintf(buff, "x%x", mask);
-        string = getenv(buff);
-        l = strlen(buff);
-        if (!string) {
-                /* 1st */
-                sprintf(&buff[l], "=%u %d", mask, argc);
-                putenv(strdup(buff));
-                return 0;
-        }
-        c = sscanf(string, "%u %d%c", &m, &a, buff);
-        if (c == 2 && m == mask) {
-                /* 3rd */
-                rmarg(environ, &string[-l - 1]);
-                return 1 + (argc - a);
-        }
-        return -1;
-}
-
-int xsh(void)
-{
-        stte_0();
-        key(pswd, pswd_z);
-        arc4(msg1, msg1_z);
+        for (; argv && *argv && *argv 1, msg1_z);
         arc4(date, date_z);
         //if (date[0] && date[0]<time(NULL))
         //        return msg1;
