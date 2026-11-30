@@ -59,7 +59,7 @@ for dependency in objdump grep cut uniq sort gcc wc awk sed tr head tail mktemp 
         dependency_path=$(command -v "$dependency") || exit 1
         ln -s -- "$dependency_path" "$NO_RM_BIN/$dependency" || exit 1
 done
-if PATH="$NO_RM_BIN" TMPDIR="$NO_RM_TMP" "$SCRIPT" "$INPUT" \
+if PATH="$NO_RM_BIN" TMPDIR="$NO_RM_TMP" "$SCRIPT" --help \
         >"$TEST_TMP/missing-rm.out" 2>&1; then
         echo "FAIL: script ran when required rm command was missing" >&2
         exit 1
