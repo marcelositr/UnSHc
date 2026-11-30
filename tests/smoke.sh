@@ -91,7 +91,7 @@ if ! grep -Fq "I'm a super critical and private script !" "$USER_DUMP_OUTPUT"; t
 fi
 
 # Explicit ARC4 offsets are case-insensitive hexadecimal input.
-ARC4_OFFSET=$(sed -n 's/.*ARC4 address call candidate : \\[0x\\([[:xdigit:]]\\+\\)\\].*/\\1/p' "$TEST_TMP/decrypt.out" | head -n 1)
+ARC4_OFFSET=$(grep -m 1 'ARC4 address call candidate' "$TEST_TMP/decrypt.out" | sed 's/.*0x//; s/].*//')
 if [ -z "$ARC4_OFFSET" ]; then
         echo "FAIL: automatic ARC4 detection did not report its candidate" >&2
         cat "$TEST_TMP/decrypt.out" >&2
