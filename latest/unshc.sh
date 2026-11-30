@@ -61,8 +61,13 @@ HEAD=$(command -v head 2>/dev/null)
 TAIL=$(command -v tail 2>/dev/null)
 
 BINARY=""
-WORKDIR=$(mktemp -d "${TMPDIR:-/tmp}/unshc.XXXXXX") || {
+TEMP_WORKDIR=$(mktemp -d -- "${TMPDIR:-/tmp}/unshc.XXXXXX") || {
         echo "[-] Error, cannot create private temporary directory" >&2
+        exit 1
+}
+WORKDIR=$(cd -- "$TEMP_WORKDIR" && pwd -P) || {
+        "$RM" -rf -- "$TEMP_WORKDIR"
+        echo "[-] Error, cannot resolve private temporary directory" >&2
         exit 1
 }
 TMPBINARY="$WORKDIR/unshc"
