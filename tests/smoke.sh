@@ -48,8 +48,88 @@ if grep -Eq '\b(execvp|execv|execl|execle|execlp|execve|system|popen)\s*\(' "$SC
         echo "FAIL: generated C engine contains a process-execution primitive" >&2
         exit 1
 fi
-TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
+TEST_TMP=$(mktemp -d "\${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
 trap 'rm -rf -- "$TEST_TMP"' EXIT
+
+# Exercise the actual generated key() implementation across 256-byte boundaries.
+KEY_TEST_C="$TEST_TMP/key-boundary-test.c"
+KEY_TEST_BIN="$TEST_TMP/key-boundary-test"
+cat > "$KEY_TEST_C" <<'EOF'
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+
+static unsigned char stte[256], indx, kndx;
+
+void stte_0(void)
+{
+        indx = kndx = 0;
+        do {
+                stte[indx] = indx;
+        } while (++indx);
+}
+EOF
+awk '
+        /^void key\(void \* str, int len\)$/ { capture = 1 }
+        capture { print }
+        capture && /^}/ { exit }
+' "$SCRIPT" >> "$KEY_TEST_C" || exit 1
+cat >> "$KEY_TEST_C" <<'EOF'
+
+static void reference_key(unsigned char state[256], unsigned char *index,
+        const unsigned char *data, size_t length)
+{
+        size_t offset = 0;
+
+        while (offset < length) {
+                size_t remaining = length - offset;
+                size_t chunk = remaining > 256 ? 256 : remaining;
+
+                for (size_t i = 0; i < 256; i++) {
+                        unsigned char tmp = state[i];
+                        *index += tmp;
+                        *index += data[offset + (i % chunk)];
+                        state[i] = state[*index];
+                        state[*index] = tmp;
+                }
+                offset += chunk;
+        }
+}
+
+int main(void)
+{
+        const size_t lengths[] = {1, 255, 256, 257, 511, 512, 513, 1024};
+        unsigned char data[1024], expected[256], expected_index;
+
+        for (size_t i = 0; i < sizeof(data); i++)
+                data[i] = (unsigned char)((i * 73U + 19U) & 0xffU);
+
+        for (size_t n = 0; n < sizeof(lengths) / sizeof(lengths[0]); n++) {
+                stte_0();
+                for (size_t i = 0; i < sizeof(expected); i++)
+                        expected[i] = (unsigned char)i;
+                expected_index = 0;
+
+                key(data, (int)lengths[n]);
+                reference_key(expected, &expected_index, data, lengths[n]);
+
+                if (memcmp(stte, expected, sizeof(stte)) != 0 ||
+                        kndx != expected_index) {
+                        fprintf(stderr, "key() mismatch at length %zu\n", lengths[n]);
+                        return 1;
+                }
+        }
+        return 0;
+}
+EOF
+if ! gcc -Wall -Wextra -Wformat=2 -Werror -o "$KEY_TEST_BIN" "$KEY_TEST_C"; then
+        echo "FAIL: could not compile ARC4 key boundary regression test" >&2
+        exit 1
+fi
+if ! "$KEY_TEST_BIN"; then
+        echo "FAIL: ARC4 key expansion differs across 256-byte boundaries" >&2
+        exit 1
+fi
 
 # TMPDIR may itself be a relative path beginning with '-'.
 TMPDIR_DASH_PARENT="$TEST_TMP/-temporary parent"
