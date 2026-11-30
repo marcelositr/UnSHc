@@ -146,7 +146,7 @@ function generate_dump() {
 # Update 28/07/2016 : Adding multiple ARC4 offsets support (loop on each candidate)
 function extract_arc4_call_addr(){
 	TAILNUMBER=$1
-	CALLADDRS=$("$GREP" -Eo "call.*[0-9a-f]{6,}" "$DUMPFILE" | "$GREP" -Eo "[0-9a-f]{6,}" | "$SORT" | "$UNIQ" -c | "$AWK" '$1 == 14 { print $2 }' | LC_ALL=C "$SORT")
+	CALLADDRS=$("$GREP" -iEo "call.*[[:xdigit:]]{6,}" "$DUMPFILE" | "$GREP" -Eo "[[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" | "$SORT" | "$UNIQ" -c | "$AWK" '$1 == 14 { print $2 }' | LC_ALL=C "$SORT")
 	TAILMAX=`wc -l <<< "$CALLADDRS"`
         CALLADDR=$(echo $CALLADDRS | $SED "s/ /\n/g" | $TAIL -n $TAILNUMBER | $HEAD -n 1)
         if [[ -z "$CALLADDR" || $TAILNUMBER -gt $TAILMAX ]]; then
@@ -165,7 +165,7 @@ function extract_variables_from_binary(){
         i=2
         # Retrieve ordered list of address var and put it to "$CALLADDRFILE"
         while [[ $($WC -l < "$CALLADDRFILE") -lt 14 ]]; do
-                "$GREP" -B "$i" "call.*$CALLADDR" "$DUMPFILE" | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]{6,})" > "$CALLADDRFILE"
+                "$GREP" -iB "$i" "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -iv "$CALLADDR" | "$GREP" -Eio "(0x[[:xdigit:]]{6,})" | tr "[:upper:]" "[:lower:]" > "$CALLADDRFILE"
                 if [[ $($WC -l < "$CALLADDRFILE") -gt 14 ]]; then
                         echo "[-] Ambiguous ARC4 argument addresses: more than 14 candidates." >&2
                         return 1
@@ -183,7 +183,7 @@ function extract_variables_from_binary(){
         while [[ $($WC -l < "$CALLSIZEFILE") -lt 14 ]]; do
                 # AT&T syntax places immediates before a comma; Intel syntax
                 # commonly places them at the end of the instruction line.
-                "$GREP" -B "$i" "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -v "$CALLADDR" | "$GREP" -Eo "0x[0-9a-f]+([,]|$)" | "$GREP" -Eo "0x[0-9a-f]+" | "$GREP" -Ev "0x[0-9a-f]{6,}" > "$CALLSIZEFILE"
+                "$GREP" -iB "$i" "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -iv "$CALLADDR" | "$GREP" -Eio "0[xX][[:xdigit:]]+([,]|$)" | "$GREP" -Eio "0[xX][[:xdigit:]]+" | "$GREP" -Eiv "0[xX][[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" > "$CALLSIZEFILE"
                 if [[ $($WC -l < "$CALLSIZEFILE") -gt 14 ]]; then
                         echo "[-] Ambiguous ARC4 argument sizes: more than 14 candidates." >&2
                         return 1
@@ -204,8 +204,8 @@ function extract_variables_from_binary(){
         fi
         for (( x = 0; x < ${#LISTOFADDR[*]}; x = x+1 ))
         do
-                i=${LISTOFADDR[$x]}
-                NBYTES=${LISTOFSIZE[$x]}
+                i=${LISTOFADDR[$x],,}
+                NBYTES=${LISTOFSIZE[$x],,}
                 if [[ ! "$i" =~ ^0x[[:xdigit:]]{6,}$ || ! "$NBYTES" =~ ^0x[[:xdigit:]]+$ ]]; then
                         echo "[-] Invalid address or size in ARC4 argument list." >&2
                         return 1
@@ -341,11 +341,11 @@ function extract_password_from_binary(){
         # Initialize the number of line before CALLADDR to watch
         i=5
         while [[ ( -z "$KEY_ADDR" ) || ( -z "$KEY_SIZE" ) ]]; do
-                "$GREP" -B "$i" -m 1 "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -v "$CALLADDR" > "$CALLFILE"
+                "$GREP" -iB "$i" -m 1 "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -iv "$CALLADDR" > "$CALLFILE"
                 #cat $CALLFILE
                 # Adjust these two next line to grep right addr & size value (depending on your architecture)
-                KEY_ADDR=$("$GREP" -B 3 -m 1 "call" "$CALLFILE" | "$GREP" mov | "$GREP" -oE "0x[[:xdigit:]]{6,}" | "$HEAD" -n 1)
-                KEY_SIZE=$("$GREP" -B 3 -m 1 "call" "$CALLFILE" | "$GREP" mov | "$GREP" -v "$KEY_ADDR" | "$GREP" -v movb | "$GREP" -oE "0x[[:xdigit:]]+" | "$HEAD" -n 1)
+                KEY_ADDR=$("$GREP" -iB 3 -m 1 "call" "$CALLFILE" | "$GREP" -i mov | "$GREP" -oEi "0[xX][[:xdigit:]]{6,}" | "$HEAD" -n 1)
+                KEY_SIZE=$("$GREP" -iB 3 -m 1 "call" "$CALLFILE" | "$GREP" -i mov | "$GREP" -iv "$KEY_ADDR" | "$GREP" -iv movb | "$GREP" -oEi "0[xX][[:xdigit:]]+" | "$HEAD" -n 1)
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Error, function call previous first call of arc4() hasn't been identified..."
