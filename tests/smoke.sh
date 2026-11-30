@@ -48,7 +48,7 @@ if grep -Eq '\b(execvp|execv|execl|execle|execlp|execve|system|popen)\s*\(' "$SC
         echo "FAIL: generated C engine contains a process-execution primitive" >&2
         exit 1
 fi
-TEST_TMP=$(mktemp -d "\${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
+TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
 trap 'rm -rf -- "$TEST_TMP"' EXIT
 
 # Exercise the actual generated key() implementation across 256-byte boundaries.
