@@ -27,7 +27,7 @@ if ! grep -Fq "'\$1 == 14 { print \$2 }'" "$SCRIPT"; then
         exit 1
 fi
 FREQUENCY_INPUT="$TEST_TMP/call-frequency.txt"
-printf '%s\\n' '  1 14abcdef' ' 14 400f9b' > "$FREQUENCY_INPUT" || exit 1
+printf '%s\n' '  1 14abcdef' ' 14 400f9b' > "$FREQUENCY_INPUT" || exit 1
 FREQUENCY_MATCH=$(awk '$1 == 14 { print $2 }' "$FREQUENCY_INPUT")
 if [ "$FREQUENCY_MATCH" != "400f9b" ]; then
         echo "FAIL: ARC4 frequency filter accepted an address containing 14" >&2
