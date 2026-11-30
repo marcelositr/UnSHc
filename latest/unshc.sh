@@ -160,7 +160,7 @@ function extract_variables_from_binary(){
         i=2
         # Retrieve ordered list of address var and put it to "$CALLADDRFILE"
         while [[ $($WC -l < "$CALLADDRFILE") -ne 14 ]]; do
-                $GREP -B $i "call.*$CALLADDR" $DUMPFILE | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]{6,})" > "$CALLADDRFILE"
+                $GREP -B $i "call.*$CALLADDR" "$DUMPFILE" | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]{6,})" > "$CALLADDRFILE"
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Unable to extract addresses of 14 arc4 args with ARC4 address call [0x$CALLADDR]..."
@@ -172,7 +172,7 @@ function extract_variables_from_binary(){
         i=3
         # Retrieve ordered list of size var and append it to "$CALLSIZEFILE"
         while [[ $($WC -l < "$CALLSIZEFILE") -ne 14 ]]; do
-                $GREP -B $i "call.*$CALLADDR" $DUMPFILE | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]+,)" | $GREP -Eo "(0x[0-9a-f]+)" | $GREP -Ev "0x[0-9a-f]{6,}" > "$CALLSIZEFILE"
+                $GREP -B $i "call.*$CALLADDR" "$DUMPFILE" | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]+,)" | $GREP -Eo "(0x[0-9a-f]+)" | $GREP -Ev "0x[0-9a-f]{6,}" > "$CALLSIZEFILE"
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Unable to extract sizes of 14 arc4 args with ARC4 address call [0x$CALLADDR]..."
@@ -301,7 +301,7 @@ function extract_password_from_binary(){
         # Initialize the number of line before CALLADDR to watch
         i=5
         while [[ ( -z "$KEY_ADDR" ) || ( -z "$KEY_SIZE" ) ]]; do
-                $GREP -B $i -m 1 "call.*$CALLADDR" $DUMPFILE | "$GREP" -v "$CALLADDR" > "$CALLFILE"
+                $GREP -B $i -m 1 "call.*$CALLADDR" "$DUMPFILE" | "$GREP" -v "$CALLADDR" > "$CALLFILE"
                 #cat $CALLFILE
                 # Adjust these two next line to grep right addr & size value (depending on your architecture)
                 KEY_ADDR=$($GREP -B 3 -m 1 "call" $CALLFILE | $GREP mov | $GREP -oE "0x[0-9a-z]{6,}+" | $HEAD -n 1)
