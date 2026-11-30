@@ -156,6 +156,9 @@ function extract_arc4_call_addr(){
 # Extract each args values of arc4 calls
 function extract_variables_from_binary(){
         echo "[*] Extracting each args address and size for the 14 arc4() calls with address [0x$CALLADDR]..."
+        : > "$CALLADDRFILE"
+        : > "$CALLSIZEFILE"
+
         # Initialize the number of line before CALLADDR to looking for addresses of args
         i=2
         # Retrieve ordered list of address var and put it to "$CALLADDRFILE"
@@ -164,7 +167,7 @@ function extract_variables_from_binary(){
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Unable to extract addresses of 14 arc4 args with ARC4 address call [0x$CALLADDR]..."
-                        return;
+                        return 1
                 fi
         done
 
@@ -187,6 +190,10 @@ function extract_variables_from_binary(){
         do
                 i=${LISTOFADDR[$x]}
                 NBYTES=${LISTOFSIZE[$x]}
+                if [[ ! "$i" =~ ^0x[[:xdigit:]]{6,}$ || ! "$NBYTES" =~ ^0x[[:xdigit:]]+$ ]]; then
+                        echo "[-] Invalid address or size in ARC4 argument list." >&2
+                        return 1
+                fi
         echo -e "\t[$x] Working with var address at offset [$i] ($NBYTES bytes)"
         # Some diferences in assembly.
         # We can have:
@@ -248,6 +255,7 @@ function extract_variables_from_binary(){
 
         define_variable
    done
+   return 0
 }
 
 # arc4 function is called 14 times in the C code.
