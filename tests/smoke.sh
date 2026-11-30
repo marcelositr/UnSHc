@@ -3,6 +3,13 @@
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 SCRIPT="$ROOT/latest/unshc.sh"
 
+# ARC4 argument extraction must reject ambiguous over-counts instead of looping.
+if ! grep -Fq 'Ambiguous ARC4 argument addresses: more than 14 candidates.' "$SCRIPT" ||
+        ! grep -Fq 'Ambiguous ARC4 argument sizes: more than 14 candidates.' "$SCRIPT"; then
+        echo "FAIL: ARC4 extraction lacks over-count guards" >&2
+        exit 1
+fi
+
 # Both SHc integrity pairs must be checked by the generated C engine.
 for check in 'arc4(tst1, tst1_z);' 'key(tst1, tst1_z);' 'arc4(chk1, chk1_z);' \
         'arc4(tst2, tst2_z);' 'key(tst2, tst2_z);' 'arc4(chk2, chk2_z);' \
