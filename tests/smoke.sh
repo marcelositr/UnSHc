@@ -13,6 +13,14 @@ for check in 'arc4(tst1, tst1_z);' 'key(tst1, tst1_z);' 'arc4(chk1, chk1_z);' \
         fi
 done
 
+# UnSHc must never launch a shell or another process from the generated C engine.
+if grep -Eq '\b(execvp|execv|execl|execle|execlp|execve|system|popen)\s*\(' "$SCRIPT"; then
+        echo "FAIL: generated C engine contains a process-execution primitive" >&2
+        exit 1
+fi
+TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
+trap 'rm -rf -- "$TEST_TMP"' EXIT
+
 # ARC4 candidate selection must match an exact call count, not "14" inside an address.
 if ! grep -Fq "'\$1 == 14 { print \$2 }'" "$SCRIPT"; then
         echo "FAIL: ARC4 candidate detection does not require exactly 14 calls" >&2
@@ -25,14 +33,6 @@ if [ "$FREQUENCY_MATCH" != "400f9b" ]; then
         echo "FAIL: ARC4 frequency filter accepted an address containing 14" >&2
         exit 1
 fi
-
-# UnSHc must never launch a shell or another process from the generated C engine.
-if grep -Eq '\b(execvp|execv|execl|execle|execlp|execve|system|popen)\s*\(' "$SCRIPT"; then
-        echo "FAIL: generated C engine contains a process-execution primitive" >&2
-        exit 1
-fi
-TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
-trap 'rm -rf -- "$TEST_TMP"' EXIT
 
 INPUT="$TEST_TMP/input file.sh.x"
 printf 'not a real SHc binary\n' > "$INPUT" || exit 1
