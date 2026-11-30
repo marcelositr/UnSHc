@@ -143,7 +143,7 @@ function generate_dump() {
 # Update 28/07/2016 : Adding multiple ARC4 offsets support (loop on each candidate)
 function extract_arc4_call_addr(){
 	TAILNUMBER=$1
-	CALLADDRS=$($GREP -Eo "call.*[0-9a-f]{6,}" $DUMPFILE | $GREP -Eo "[0-9a-f]{6,}" | $SORT | $UNIQ -c | $SORT | $GREP -Eo "(14).*[0-9a-f]{6,}" | $GREP -Eo "[0-9a-f]{6,}")
+	CALLADDRS=$($GREP -Eo "call.*[0-9a-f]{6,}" "$DUMPFILE" | $GREP -Eo "[0-9a-f]{6,}" | $SORT | $UNIQ -c | $SORT | $GREP -Eo "(14).*[0-9a-f]{6,}" | $GREP -Eo "[0-9a-f]{6,}")
 	TAILMAX=`wc -l <<< "$CALLADDRS"`
         CALLADDR=$(echo $CALLADDRS | $SED "s/ /\n/g" | $TAIL -n $TAILNUMBER | $HEAD -n 1)
         if [[ -z "$CALLADDR" || $TAILNUMBER -gt $TAILMAX ]]; then
@@ -158,9 +158,9 @@ function extract_variables_from_binary(){
         echo "[*] Extracting each args address and size for the 14 arc4() calls with address [0x$CALLADDR]..."
         # Initialize the number of line before CALLADDR to looking for addresses of args
         i=2
-        # Retrieve ordered list of address var and put it to $CALLADDRFILE
-        while [[ $($WC -l < $CALLADDRFILE) -ne 14 ]]; do
-                $GREP -B $i "call.*$CALLADDR" $DUMPFILE | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]{6,})" > $CALLADDRFILE
+        # Retrieve ordered list of address var and put it to "$CALLADDRFILE"
+        while [[ $($WC -l < "$CALLADDRFILE") -ne 14 ]]; do
+                $GREP -B $i "call.*$CALLADDR" $DUMPFILE | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]{6,})" > "$CALLADDRFILE"
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Unable to extract addresses of 14 arc4 args with ARC4 address call [0x$CALLADDR]..."
@@ -170,9 +170,9 @@ function extract_variables_from_binary(){
 
         # Initialize the number of line before CALLADDR to looking for sizes of args
         i=3
-        # Retrieve ordered list of size var and append it to $CALLSIZEFILE
-        while [[ $($WC -l < $CALLSIZEFILE) -ne 14 ]]; do
-                $GREP -B $i "call.*$CALLADDR" $DUMPFILE | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]+,)" | $GREP -Eo "(0x[0-9a-f]+)" | $GREP -Ev "0x[0-9a-f]{6,}" > $CALLSIZEFILE
+        # Retrieve ordered list of size var and append it to "$CALLSIZEFILE"
+        while [[ $($WC -l < "$CALLSIZEFILE") -ne 14 ]]; do
+                $GREP -B $i "call.*$CALLADDR" $DUMPFILE | $GREP -v "$CALLADDR" | $GREP -Eo "(0x[0-9a-f]+,)" | $GREP -Eo "(0x[0-9a-f]+)" | $GREP -Ev "0x[0-9a-f]{6,}" > "$CALLSIZEFILE"
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Unable to extract sizes of 14 arc4 args with ARC4 address call [0x$CALLADDR]..."
@@ -181,8 +181,8 @@ function extract_variables_from_binary(){
         done
 
         # For each full address in $CALLADDRFILE and corresponding size in $CALLSIZEFILE
-        IFS=$'\n' read -d '' -r -a LISTOFADDR < $CALLADDRFILE
-        IFS=$'\n' read -d '' -r -a LISTOFSIZE < $CALLSIZEFILE
+        IFS=$'\n' read -d '' -r -a LISTOFADDR < "$CALLADDRFILE"
+        IFS=$'\n' read -d '' -r -a LISTOFSIZE < "$CALLSIZEFILE"
         for (( x = 0; x < ${#LISTOFADDR[*]}; x = x+1 ))
         do
                 i=${LISTOFADDR[$x]}
@@ -233,7 +233,7 @@ function extract_variables_from_binary(){
         let LASTBYTE="0x${KEY:$((${#KEY}-1))}"
 
         # Grep all lines needed from STRINGFILE, merge lines.
-        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " $STRINGFILE | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
+        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
 
         # Change string to begin in the line index.
         STRING=${STRING:$((2*$LASTBYTE))}
@@ -301,11 +301,11 @@ function extract_password_from_binary(){
         # Initialize the number of line before CALLADDR to watch
         i=5
         while [[ ( -z "$KEY_ADDR" ) || ( -z "$KEY_SIZE" ) ]]; do
-                $GREP -B $i -m 1 "call.*$CALLADDR" $DUMPFILE | $GREP -v $CALLADDR > $CALLFILE
+                $GREP -B $i -m 1 "call.*$CALLADDR" $DUMPFILE | "$GREP" -v "$CALLADDR" > "$CALLFILE"
                 #cat $CALLFILE
                 # Adjust these two next line to grep right addr & size value (depending on your architecture)
                 KEY_ADDR=$($GREP -B 3 -m 1 "call" $CALLFILE | $GREP mov | $GREP -oE "0x[0-9a-z]{6,}+" | $HEAD -n 1)
-                KEY_SIZE=$($GREP -B 3 -m 1 "call" $CALLFILE | $GREP mov | $GREP -v $KEY_ADDR | $GREP -v movb | $GREP -oE "0x[0-9a-z]+" | $HEAD -n 1)
+                KEY_SIZE=$($GREP -B 3 -m 1 "call" $CALLFILE | $GREP mov | "$GREP" -v "$KEY_ADDR" | $GREP -v movb | $GREP -oE "0x[0-9a-z]+" | $HEAD -n 1)
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Error, function call previous first call of arc4() hasn't been identified..."
@@ -322,7 +322,7 @@ function extract_password_from_binary(){
         # Like the other LASTBYTE
         LASTBYTE="0x${KEY:$((${#KEY}-1))}"
         # Extract PWD from STRINGFILE
-        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " $STRINGFILE | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
+        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
         STRING=${STRING:$((2*$LASTBYTE))}
         STRING=${STRING:0:$(($KEY_SIZE * 2))}
         # Encode / rewrite PWD in the \x??\x?? format
@@ -688,7 +688,7 @@ generate_dump
 c=1
 if [ -z "$CALLADDR" ]; then
 	# Case when ARC4 offset is unknown and there are multiple candidate
-        while [[ $($WC -l < $CALLSIZEFILE) -ne 14 ]]; do
+        while [[ $($WC -l < "$CALLSIZEFILE") -ne 14 ]]; do
 		extract_arc4_call_addr "$c"
                 extract_variables_from_binary
 		c=$(($c + 1))
