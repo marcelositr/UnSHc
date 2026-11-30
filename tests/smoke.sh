@@ -90,6 +90,26 @@ if ! grep -Fq "I'm a super critical and private script !" "$USER_DUMP_OUTPUT"; t
         exit 1
 fi
 
+# Explicit ARC4 offsets are case-insensitive hexadecimal input.
+ARC4_OFFSET=$(sed -n 's/.*ARC4 address call candidate : \\[0x\\([[:xdigit:]]\\+\\)\\].*/\\1/p' "$TEST_TMP/decrypt.out" | head -n 1)
+if [ -z "$ARC4_OFFSET" ]; then
+        echo "FAIL: automatic ARC4 detection did not report its candidate" >&2
+        cat "$TEST_TMP/decrypt.out" >&2
+        exit 1
+fi
+UPPER_OUTPUT="$TEST_TMP/recovered with uppercase offset.sh"
+if ! "$SCRIPT" "$FIXTURE_COPY" --arc4 "${ARC4_OFFSET^^}" \
+        --dumpfile "$USER_DUMP" --stringfile "$USER_STRINGS" \
+        --outputfile "$UPPER_OUTPUT" >"$TEST_TMP/uppercase-offset.out" 2>&1; then
+        cat "$TEST_TMP/uppercase-offset.out" >&2
+        echo "FAIL: uppercase ARC4 offset was not accepted" >&2
+        exit 1
+fi
+if ! grep -Fq "I'm a super critical and private script !" "$UPPER_OUTPUT"; then
+        echo "FAIL: uppercase ARC4 offset recovered incorrect source" >&2
+        exit 1
+fi
+
 # Malformed string data must be rejected before any output is installed.
 BAD_STRINGS="$TEST_TMP/malformed strings.txt"
 BAD_OUTPUT="$TEST_TMP/should not exist.sh"
