@@ -90,6 +90,19 @@ else
         exit 1
 fi
 
+# The script path is data, not a printf format string.
+SPECIAL_HELP_SCRIPT="$TEST_TMP/unshc%stest.sh"
+ln -s -- "$SCRIPT" "$SPECIAL_HELP_SCRIPT" || exit 1
+if ! "$SPECIAL_HELP_SCRIPT" --help >"$TEST_TMP/special-name-help.out" 2>&1; then
+        echo "FAIL: --help failed when the script path contained a percent sign" >&2
+        exit 1
+fi
+if ! grep -Fq "[*] Usage : $SPECIAL_HELP_SCRIPT [OPTIONS]" "$TEST_TMP/special-name-help.out"; then
+        echo "FAIL: --help did not preserve percent characters in the script path" >&2
+        cat "$TEST_TMP/special-name-help.out" >&2
+        exit 1
+fi
+
 # External getopt compatibility mode must not alter parsing or execute option text.
 GETOPT_MARKER="$TEST_TMP/getopt command injection marker"
 GETOPT_PAYLOAD="\$(touch \"$GETOPT_MARKER\")"
