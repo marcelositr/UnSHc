@@ -146,7 +146,8 @@ function generate_dump() {
 # Update 28/07/2016 : Adding multiple ARC4 offsets support (loop on each candidate)
 function extract_arc4_call_addr(){
 	TAILNUMBER=$1
-	CALLADDRS=$("$GREP" -iEo "call.*[[:xdigit:]]{6,}" "$DUMPFILE" | "$GREP" -Eo "[[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" | "$SORT" | "$UNIQ" -c | "$AWK" '$1 == 14 { print $2 }' | LC_ALL=C "$SORT")
+	# Extract only the direct call target. Symbol annotations may contain other hex values.
+	CALLADDRS=$("$GREP" -iEo "call[q]?[[:space:]]+\\*?(0[xX])?[[:xdigit:]]{6,}" "$DUMPFILE" | "$GREP" -Eo "[[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" | "$SORT" | "$UNIQ" -c | "$AWK" '$1 == 14 { print $2 }' | LC_ALL=C "$SORT")
 	TAILMAX=`wc -l <<< "$CALLADDRS"`
         CALLADDR=$(echo $CALLADDRS | $SED "s/ /\n/g" | $TAIL -n $TAILNUMBER | $HEAD -n 1)
         if [[ -z "$CALLADDR" || $TAILNUMBER -gt $TAILMAX ]]; then
