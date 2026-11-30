@@ -27,6 +27,9 @@
 # Updated: Yann CAM v0.8 - yann.cam@gmail.com | www.asafety.fr
 #  01/23/17 - v0.8
 #  -- Adjust grep for retrieve PWD_SIZE in OBJDUMP to ignore movb instruction (https://github.com/yanncam/UnSHc/issues/12)
+# Development baseline: 0.9.0-dev
+#  30/11/26 - v0.9.0-dev
+#  -- Development copy for maintenance and modernization; behavior unchanged at this stage.
 ###################
 # Tested on :
 #  Ubuntu 14.04.3 LTS x86_64
@@ -41,7 +44,7 @@
 #    Linux server 3.2.0-4-686-pae #1 SMP Debian 3.2.68-1+deb7u2 i686 GNU/Linux
 #    Linux version 3.2.0-4-686-pae (debian-kernel@lists.debian.org) (gcc version 4.6.3 (Debian 4.6.3-14) ) #1 SMP Debian 3.2.68-1+deb7u2
 ###################
-VERSION="0.8"
+VERSION="0.9.0-dev"
 
 OBJDUMP=`which objdump`
 GREP=`which grep`
