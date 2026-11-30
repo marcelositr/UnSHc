@@ -296,6 +296,26 @@ if ! grep -Fq "I'm a super critical and private script !" "$FALLBACK_OUTPUT"; th
         exit 1
 fi
 
+# An operand containing the call target is not itself a call instruction.
+CALLADDR_OPERAND_DUMP="$TEST_TMP/call-address-as-operand.txt"
+CALLADDR_OPERAND_OUTPUT="$TEST_TMP/no output for call-address operands.sh"
+sed -E "/call.*${ARC4_OFFSET}/i\\  000000: mov edi,0x${ARC4_OFFSET}" "$USER_DUMP" > "$CALLADDR_OPERAND_DUMP" || exit 1
+if "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$CALLADDR_OPERAND_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$CALLADDR_OPERAND_OUTPUT" \
+        >"$TEST_TMP/call-address-operands.out" 2>&1; then
+        echo "FAIL: operand values matching the ARC4 target were silently discarded" >&2
+        exit 1
+fi
+if ! grep -Fq 'Ambiguous ARC4 argument addresses: more than 14 candidates.' "$TEST_TMP/call-address-operands.out"; then
+        echo "FAIL: ARC4 target-valued operands were not counted as address candidates" >&2
+        cat "$TEST_TMP/call-address-operands.out" >&2
+        exit 1
+fi
+if [ -e "$CALLADDR_OPERAND_OUTPUT" ]; then
+        echo "FAIL: ambiguous call-target operands left an output file" >&2
+        exit 1
+fi
+
 # Extra address operands in a call's context must be rejected as ambiguous.
 AMBIGUOUS_ADDR_DUMP="$TEST_TMP/ambiguous ARC4 addresses.txt"
 AMBIGUOUS_ADDR_OUTPUT="$TEST_TMP/no output for ambiguous addresses.sh"
