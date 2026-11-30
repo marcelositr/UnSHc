@@ -347,8 +347,8 @@ function extract_password_from_binary(){
                 "$GREP" -iB "$i" -m 1 -E "$CALL_PATTERN" "$DUMPFILE" | "$GREP" -iv "$CALLADDR" > "$CALLFILE"
                 #cat $CALLFILE
                 # Adjust these two next line to grep right addr & size value (depending on your architecture)
-                KEY_ADDR=$("$GREP" -iB 3 -m 1 "call" "$CALLFILE" | "$GREP" -i mov | "$GREP" -oEi "0[xX][[:xdigit:]]{6,}" | "$HEAD" -n 1)
-                KEY_SIZE=$("$GREP" -iB 3 -m 1 "call" "$CALLFILE" | "$GREP" -i mov | "$GREP" -iv "$KEY_ADDR" | "$GREP" -iv movb | "$GREP" -oEi "0[xX][[:xdigit:]]+" | "$HEAD" -n 1)
+                KEY_ADDR=$("$GREP" -iB 3 -m 1 -E '(^|[[:space:]])call[q]?[[:space:]]' "$CALLFILE" | "$GREP" -i mov | "$GREP" -oEi "0[xX][[:xdigit:]]{6,}" | "$HEAD" -n 1)
+                KEY_SIZE=$("$GREP" -iB 3 -m 1 -E '(^|[[:space:]])call[q]?[[:space:]]' "$CALLFILE" | "$GREP" -i mov | "$GREP" -iv "$KEY_ADDR" | "$GREP" -iv movb | "$GREP" -oEi "0[xX][[:xdigit:]]+" | "$HEAD" -n 1)
                 i=$(($i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Error, function call previous first call of arc4() hasn't been identified..."
