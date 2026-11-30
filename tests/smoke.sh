@@ -64,23 +64,6 @@ if ! grep -Fq 'Usage :' "$TEST_TMP/tmpdir-leading-dash.out"; then
         exit 1
 fi
 
-# An input filename beginning with '-' is valid after the option terminator.
-LEADING_DASH_INPUT="$TEST_TMP/-sample binary.sh.x"
-LEADING_DASH_INPUT_OUTPUT="$TEST_TMP/recovered from leading-dash input.sh"
-cp -- "$FIXTURE" "$LEADING_DASH_INPUT" || exit 1
-if ! (
-        cd "$TEST_TMP" &&
-                "$SCRIPT" --outputfile "$LEADING_DASH_INPUT_OUTPUT" -- "-sample binary.sh.x"
-) >"$TEST_TMP/leading-dash-input.out" 2>&1; then
-        cat "$TEST_TMP/leading-dash-input.out" >&2
-        echo "FAIL: input filename beginning with '-' was rejected after --" >&2
-        exit 1
-fi
-if ! cmp -s "$ROOT/sample/test.sh" "$LEADING_DASH_INPUT_OUTPUT"; then
-        echo "FAIL: leading-dash input filename recovered incorrect source" >&2
-        exit 1
-fi
-
 # ARC4 candidate selection must match an exact call count, not "14" inside an address.
 if ! grep -Fq "'\$1 == 14 { print \$2 }'" "$SCRIPT"; then
         echo "FAIL: ARC4 candidate detection does not require exactly 14 calls" >&2
@@ -135,6 +118,23 @@ FIXTURE="$ROOT/sample/test.sh.x"
 FIXTURE_COPY="$TEST_TMP/sample binary.sh.x"
 OUTPUT="$TEST_TMP/recovered source.sh"
 cp -- "$FIXTURE" "$FIXTURE_COPY" || exit 1
+
+# An input filename beginning with '-' is valid after the option terminator.
+LEADING_DASH_INPUT="$TEST_TMP/-sample binary.sh.x"
+LEADING_DASH_INPUT_OUTPUT="$TEST_TMP/recovered from leading-dash input.sh"
+cp -- "$FIXTURE" "$LEADING_DASH_INPUT" || exit 1
+if ! (
+        cd "$TEST_TMP" &&
+                "$SCRIPT" --outputfile "$LEADING_DASH_INPUT_OUTPUT" -- "-sample binary.sh.x"
+) >"$TEST_TMP/leading-dash-input.out" 2>&1; then
+        cat "$TEST_TMP/leading-dash-input.out" >&2
+        echo "FAIL: input filename beginning with '-' was rejected after --" >&2
+        exit 1
+fi
+if ! cmp -s "$ROOT/sample/test.sh" "$LEADING_DASH_INPUT_OUTPUT"; then
+        echo "FAIL: leading-dash input filename recovered incorrect source" >&2
+        exit 1
+fi
 
 if ! "$SCRIPT" "$FIXTURE_COPY" --outputfile "$OUTPUT" >"$TEST_TMP/decrypt.out" 2>&1; then
         cat "$TEST_TMP/decrypt.out" >&2
