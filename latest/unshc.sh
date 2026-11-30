@@ -114,7 +114,7 @@ function exit_error(){
 # Check every external command used by the script before processing input.
 function check_binaries() {
         local command_name
-        for command_name in objdump grep cut rm uniq sort gcc wc awk sed tr head tail mktemp chmod getopt ln; do
+        for command_name in objdump grep cut rm uniq sort gcc wc awk sed tr head tail mktemp chmod getopt mv; do
                 if ! command -v "$command_name" >/dev/null 2>&1; then
                         echo "[-] Error, required command not found: $command_name" >&2
                         exit_error
@@ -768,9 +768,9 @@ if ! "$TMPBINARY" > "$TEMP_OUTPUT"; then
         echo "[-] Decryption failed while writing output: [$OUTPUTFILE]" >&2
         exit_error
 fi
-if ! ln -- "$TEMP_OUTPUT" "$OUTPUTFILE"; then
+if ! mv -n -- "$TEMP_OUTPUT" "$OUTPUTFILE" || [ -e "$TEMP_OUTPUT" ]; then
         "$RM" -f -- "$TEMP_OUTPUT"
-        echo "[-] Unable to create output without overwriting an existing path: [$OUTPUTFILE]" >&2
+        echo "[-] Unable to install output without overwriting an existing path: [$OUTPUTFILE]" >&2
         exit_error
 fi
 "$RM" -f -- "$TEMP_OUTPUT" || {
