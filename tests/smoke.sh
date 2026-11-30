@@ -162,6 +162,28 @@ if ! grep -Fq "I'm a super critical and private script !" "$UPPER_DUMP_OUTPUT"; 
         exit 1
 fi
 
+# ARC4 call annotations may contain unrelated hexadecimal symbol offsets.
+# Only the first hexadecimal operand after the call mnemonic is its target.
+ANNOTATED_DUMP="$TEST_TMP/call annotation offsets.txt"
+ANNOTATED_OUTPUT="$TEST_TMP/recovered from annotated calls.sh"
+sed -E "/call.*${ARC4_OFFSET}/ s/\$ / <arc4+0x000001>/" "$USER_DUMP" > "$ANNOTATED_DUMP" || exit 1
+if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$ANNOTATED_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$ANNOTATED_OUTPUT" \
+        >"$TEST_TMP/annotated-calls.out" 2>&1; then
+        cat "$TEST_TMP/annotated-calls.out" >&2
+        echo "FAIL: recovery with hexadecimal call annotations failed" >&2
+        exit 1
+fi
+if [ "$(grep -c 'ARC4 address call candidate' "$TEST_TMP/annotated-calls.out")" -ne 1 ]; then
+        cat "$TEST_TMP/annotated-calls.out" >&2
+        echo "FAIL: parser treated a hexadecimal symbol offset as another call target" >&2
+        exit 1
+fi
+if ! grep -Fq "I'm a super critical and private script !" "$ANNOTATED_OUTPUT"; then
+        echo "FAIL: annotated call disassembly recovered incorrect source" >&2
+        exit 1
+fi
+
 # Intel-syntax disassembly is another supported GNU objdump presentation.
 INTEL_DUMP="$TEST_TMP/intel syntax dump.txt"
 INTEL_OUTPUT="$TEST_TMP/recovered from intel syntax.sh"
