@@ -173,8 +173,8 @@ if ! cmp -s "$ROOT/sample/test.sh" "$OUTPUT"; then
         echo "FAIL: recovered source differs from the original fixture byte-for-byte" >&2
         exit 1
 fi
-if [ ! -s "$FIXTURE_COPY" ]; then
-        echo "FAIL: input fixture was modified or removed" >&2
+if ! cmp -s "$FIXTURE" "$FIXTURE_COPY"; then
+        echo "FAIL: input fixture was modified" >&2
         exit 1
 fi
 
@@ -184,6 +184,10 @@ USER_STRINGS="$TEST_TMP/user supplied strings.txt"
 USER_DUMP_OUTPUT="$TEST_TMP/recovered from supplied dumps.sh"
 objdump -D "$FIXTURE_COPY" > "$USER_DUMP" || exit 1
 objdump -s "$FIXTURE_COPY" > "$USER_STRINGS" || exit 1
+USER_DUMP_BACKUP="$TEST_TMP/original user dump.txt"
+USER_STRINGS_BACKUP="$TEST_TMP/original user strings.txt"
+cp -- "$USER_DUMP" "$USER_DUMP_BACKUP" || exit 1
+cp -- "$USER_STRINGS" "$USER_STRINGS_BACKUP" || exit 1
 
 if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$USER_DUMP" --stringfile "$USER_STRINGS" \
         --outputfile "$USER_DUMP_OUTPUT" >"$TEST_TMP/supplied-dumps.out" 2>&1; then
@@ -191,8 +195,9 @@ if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$USER_DUMP" --stringfile "$USER_STRIN
         echo "FAIL: decryption using supplied dump files failed" >&2
         exit 1
 fi
-if [ ! -s "$USER_DUMP" ] || [ ! -s "$USER_STRINGS" ]; then
-        echo "FAIL: user-supplied dump files were removed or truncated" >&2
+if ! cmp -s "$USER_DUMP_BACKUP" "$USER_DUMP" ||
+        ! cmp -s "$USER_STRINGS_BACKUP" "$USER_STRINGS"; then
+        echo "FAIL: user-supplied dump files were modified or removed" >&2
         exit 1
 fi
 if ! grep -Fq "I'm a super critical and private script !" "$USER_DUMP_OUTPUT"; then
