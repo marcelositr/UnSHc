@@ -147,7 +147,7 @@ function generate_dump() {
 function extract_arc4_call_addr(){
 	TAILNUMBER=$1
 	# Extract only the direct call target. Symbol annotations may contain other hex values.
-	CALLADDRS=$("$GREP" -iEo "(^|[[:space:]])call[q]?[[:space:]]+\\*?(0[xX])?[[:xdigit:]]{6,}" "$DUMPFILE" | "$GREP" -Eo "[[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" | "$SORT" | "$UNIQ" -c | "$AWK" '$1 == 14 { print $2 }' | LC_ALL=C "$SORT")
+	CALLADDRS=$("$GREP" -iEo "(^|[[:space:]])call[q]?[[:space:]]+\\*?(0[xX])?[[:xdigit:]]{6,}" -- "$DUMPFILE" | "$GREP" -Eo "[[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" | "$SORT" | "$UNIQ" -c | "$AWK" '$1 == 14 { print $2 }' | LC_ALL=C "$SORT")
 	TAILMAX=`wc -l <<< "$CALLADDRS"`
         CALLADDR=$(echo $CALLADDRS | $SED "s/ /\n/g" | $TAIL -n $TAILNUMBER | $HEAD -n 1)
         if [[ -z "$CALLADDR" || $TAILNUMBER -gt $TAILMAX ]]; then
@@ -171,7 +171,7 @@ function extract_variables_from_binary(){
         CALL_PATTERN="(^|[[:space:]])call[q]?[[:space:]]+\\*?(0[xX])?${CALLADDR}([^[:xdigit:]]|$)"
         # Retrieve ordered list of address var and put it to "$CALLADDRFILE"
         while [[ $($WC -l < "$CALLADDRFILE") -lt 14 ]]; do
-                "$GREP" -iB "$i" -E "$CALL_PATTERN" "$DUMPFILE" | "$GREP" -ivE "$CALL_PATTERN" | "$GREP" -Eio "(0x[[:xdigit:]]{6,})" | tr "[:upper:]" "[:lower:]" > "$CALLADDRFILE"
+                "$GREP" -iB "$i" -E "$CALL_PATTERN" -- "$DUMPFILE" | "$GREP" -ivE "$CALL_PATTERN" | "$GREP" -Eio "(0x[[:xdigit:]]{6,})" | tr "[:upper:]" "[:lower:]" > "$CALLADDRFILE"
                 if [[ $($WC -l < "$CALLADDRFILE") -gt 14 ]]; then
                         echo "[-] Ambiguous ARC4 argument addresses: more than 14 candidates." >&2
                         return 1
@@ -189,7 +189,7 @@ function extract_variables_from_binary(){
         while [[ $($WC -l < "$CALLSIZEFILE") -lt 14 ]]; do
                 # AT&T syntax places immediates before a comma; Intel syntax
                 # commonly places them at the end of the instruction line.
-                "$GREP" -iB "$i" -E "$CALL_PATTERN" "$DUMPFILE" | "$GREP" -ivE "$CALL_PATTERN" | "$GREP" -Eio "0[xX][[:xdigit:]]+([,]|$)" | "$GREP" -Eio "0[xX][[:xdigit:]]+" | "$GREP" -Eiv "0[xX][[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" > "$CALLSIZEFILE"
+                "$GREP" -iB "$i" -E "$CALL_PATTERN" -- "$DUMPFILE" | "$GREP" -ivE "$CALL_PATTERN" | "$GREP" -Eio "0[xX][[:xdigit:]]+([,]|$)" | "$GREP" -Eio "0[xX][[:xdigit:]]+" | "$GREP" -Eiv "0[xX][[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" > "$CALLSIZEFILE"
                 if [[ $($WC -l < "$CALLSIZEFILE") -gt 14 ]]; then
                         echo "[-] Ambiguous ARC4 argument sizes: more than 14 candidates." >&2
                         return 1
@@ -273,7 +273,7 @@ function extract_variables_from_binary(){
         let LASTBYTE="0x${KEY:$((${#KEY}-1))}"
 
         # Grep all lines needed from STRINGFILE, merge lines.
-        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
+        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " -- "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
 
         # Change string to begin in the line index.
         STRING=${STRING:$((2*$LASTBYTE))}
@@ -347,7 +347,7 @@ function extract_password_from_binary(){
         # Initialize the number of line before CALLADDR to watch
         i=5
         while [[ ( -z "$KEY_ADDR" ) || ( -z "$KEY_SIZE" ) ]]; do
-                "$GREP" -iB "$i" -m 1 -E "$CALL_PATTERN" "$DUMPFILE" | "$GREP" -ivE "$CALL_PATTERN" > "$CALLFILE"
+                "$GREP" -iB "$i" -m 1 -E "$CALL_PATTERN" -- "$DUMPFILE" | "$GREP" -ivE "$CALL_PATTERN" > "$CALLFILE"
                 #cat $CALLFILE
                 # Adjust these two next line to grep right addr & size value (depending on your architecture)
                 KEY_ADDR=$("$GREP" -iB 3 -m 1 -E '(^|[[:space:]])call[q]?[[:space:]]' "$CALLFILE" | "$GREP" -i mov | "$GREP" -oEi "0[xX][[:xdigit:]]{6,}" | "$HEAD" -n 1)
@@ -383,7 +383,7 @@ function extract_password_from_binary(){
         # Like the other LASTBYTE
         LASTBYTE="0x${KEY:$((${#KEY}-1))}"
         # Extract PWD from STRINGFILE
-        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
+        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " -- "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
         STRING=${STRING:$((2*$LASTBYTE))}
         STRING=${STRING:0:$(($KEY_SIZE_VALUE * 2))}
         if [[ ! "$STRING" =~ ^[[:xdigit:]]+$ ]] || [ "${#STRING}" -ne "$((KEY_SIZE_VALUE * 2))" ]; then
