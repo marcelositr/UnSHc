@@ -416,8 +416,16 @@ FALLBACK_DUMP="$TEST_TMP/decoy candidate before valid disassembly.txt"
 FALLBACK_OUTPUT="$TEST_TMP/recovered after decoy candidate.sh"
 {
         for ((n = 0; n < 14; n++)); do
-                printf '  %06x: mov DWORD PTR [rsp+0x4],0x10\n' "$((0x100000 + n * 3))"
-                printf '  %06x: mov edi,0xdead00\n' "$((0x100001 + n * 3))"
+                if [ "$n" -lt 3 ]; then
+                        DECOY_ADDR=${ARC4_ADDRS[$n]}
+                        DECOY_SIZE=${ARC4_SIZES[$n]}
+                else
+                        DECOY_ADDR=0xdead00
+                        DECOY_SIZE=0x10
+                fi
+                printf '  %06x: mov DWORD PTR [rsp+0x4],%s\n' \
+                        "$((0x100000 + n * 3))" "$DECOY_SIZE"
+                printf '  %06x: mov edi,%s\n' "$((0x100001 + n * 3))" "$DECOY_ADDR"
                 printf '  %06x: call 0xffffff\n' "$((0x100002 + n * 3))"
         done
         cat "$USER_DUMP"
