@@ -565,6 +565,13 @@ int xsh(void)
         }
         arc4(opts, opts_z);
         arc4(text, text_z);
+        arc4(tst2, tst2_z);
+        key(tst2, tst2_z);
+        arc4(chk2, chk2_z);
+        if ((chk2_z != tst2_z) || memcmp(tst2, chk2, tst2_z)) {
+                fprintf(stderr, "Decrypted source integrity check failed.\\n");
+                return 1;
+        }
         if (printf("%s", text) < 0 || ferror(stdout)) {
                 fprintf(stderr, "Unable to write recovered source.\\n");
                 return 1;
