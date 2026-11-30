@@ -744,10 +744,15 @@ extract_password_from_binary
 generic_file
 
 # Compile C source code to decrypt *.sh.x file
-"$GCC" -o "$TMPBINARY" "${TMPBINARY}.c" >/dev/null 2>&1 || {
-        echo "[-] Error compiling the temporary C source" >&2
+if ! "$GCC" -Wall -Wextra -Wformat=2 -o "$TMPBINARY" "${TMPBINARY}.c" 2>"$WORKDIR/gcc.log"; then
+        echo "[-] Error compiling the temporary C source:" >&2
+        "$SED" -n '1,120p' "$WORKDIR/gcc.log" >&2
         exit_error
-}
+fi
+if [ -s "$WORKDIR/gcc.log" ]; then
+        echo "[!] C compiler diagnostics:" >&2
+        "$SED" -n '1,120p' "$WORKDIR/gcc.log" >&2
+fi
 
 echo "[*] Executing [$TMPBINARY] to decrypt [${BINARY}]"
 
