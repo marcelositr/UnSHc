@@ -167,6 +167,10 @@ fi
 ANNOTATED_DUMP="$TEST_TMP/call annotation offsets.txt"
 ANNOTATED_OUTPUT="$TEST_TMP/recovered from annotated calls.sh"
 sed -E "/call.*${ARC4_OFFSET}/ s/$/ <arc4+0x000001>/" "$USER_DUMP" > "$ANNOTATED_DUMP" || exit 1
+if [ "$(grep -cF '<arc4+0x000001>' "$ANNOTATED_DUMP")" -ne 14 ]; then
+        echo "FAIL: did not annotate all 14 ARC4 call instructions" >&2
+        exit 1
+fi
 if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$ANNOTATED_DUMP" \
         --stringfile "$USER_STRINGS" --outputfile "$ANNOTATED_OUTPUT" \
         >"$TEST_TMP/annotated-calls.out" 2>&1; then
