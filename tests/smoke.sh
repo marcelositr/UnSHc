@@ -183,6 +183,29 @@ else
         exit 1
 fi
 
+# A failed high-address ARC4 candidate must not hide a later valid candidate.
+FALLBACK_DUMP="$TEST_TMP/decoy candidate before valid disassembly.txt"
+FALLBACK_OUTPUT="$TEST_TMP/recovered after decoy candidate.sh"
+{
+        for ((n = 0; n < 14; n++)); do
+                printf '  %06x: mov DWORD PTR [rsp+0x4],0x10\\n' "$((0x100000 + n * 3))"
+                printf '  %06x: mov edi,0xffffff\\n' "$((0x100001 + n * 3))"
+                printf '  %06x: call 0xffffff\\n' "$((0x100002 + n * 3))"
+        done
+        cat "$USER_DUMP"
+} > "$FALLBACK_DUMP" || exit 1
+if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$FALLBACK_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$FALLBACK_OUTPUT" \
+        >"$TEST_TMP/decoy-fallback.out" 2>&1; then
+        cat "$TEST_TMP/decoy-fallback.out" >&2
+        echo "FAIL: parser did not continue after a failed ARC4 candidate" >&2
+        exit 1
+fi
+if ! grep -Fq "I'm a super critical and private script !" "$FALLBACK_OUTPUT"; then
+        echo "FAIL: fallback ARC4 candidate recovered incorrect source" >&2
+        exit 1
+fi
+
 # Malformed string data must be rejected before any output is installed.
 BAD_STRINGS="$TEST_TMP/malformed strings.txt"
 BAD_OUTPUT="$TEST_TMP/should not exist.sh"
