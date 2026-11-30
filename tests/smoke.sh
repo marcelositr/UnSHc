@@ -171,6 +171,31 @@ if ! grep -Fq "I'm a super critical and private script !" "$UPPER_DUMP_OUTPUT"; 
         exit 1
 fi
 
+# The "call" substring inside "syscall" is not a function-call mnemonic.
+SYSCALL_DUMP="$TEST_TMP/syscall mnemonic disassembly.txt"
+SYSCALL_OUTPUT="$TEST_TMP/recovered with syscall decoys.sh"
+{
+        for ((n = 0; n < 14; n++)); do
+                printf '  %06x: syscall 0x000001\\n' "$((0x200000 + n))"
+        done
+        cat "$USER_DUMP"
+} > "$SYSCALL_DUMP" || exit 1
+if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$SYSCALL_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$SYSCALL_OUTPUT" \
+        >"$TEST_TMP/syscall-decoys.out" 2>&1; then
+        cat "$TEST_TMP/syscall-decoys.out" >&2
+        echo "FAIL: syscall decoys interfered with ARC4 call detection" >&2
+        exit 1
+fi
+if grep -Fq 'ARC4 address call candidate : [0x000001]' "$TEST_TMP/syscall-decoys.out"; then
+        echo "FAIL: syscall mnemonic was misidentified as a call instruction" >&2
+        exit 1
+fi
+if ! grep -Fq "I'm a super critical and private script !" "$SYSCALL_OUTPUT"; then
+        echo "FAIL: syscall-decoy disassembly recovered incorrect source" >&2
+        exit 1
+fi
+
 # ARC4 call annotations may contain unrelated hexadecimal symbol offsets.
 # Only the first hexadecimal operand after the call mnemonic is its target.
 ANNOTATED_DUMP="$TEST_TMP/call annotation offsets.txt"
