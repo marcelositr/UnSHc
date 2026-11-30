@@ -28,7 +28,6 @@ jobs:
         run: |
           bash -n latest/unshc.sh
           bash -n release/unshc-0.8.sh
-          bash -n sample/test.sh
 
       - name: ShellCheck report (warnings are advisory for now)
         continue-on-error: true
