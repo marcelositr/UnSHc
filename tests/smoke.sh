@@ -74,6 +74,20 @@ if ! grep -Fq "I'm a super critical and private script !" "$USER_DUMP_OUTPUT"; t
         exit 1
 fi
 
+# Malformed string data must be rejected before any output is installed.
+BAD_STRINGS="$TEST_TMP/malformed strings.txt"
+BAD_OUTPUT="$TEST_TMP/should not exist.sh"
+printf 'not an objdump string dump\\n' > "$BAD_STRINGS" || exit 1
+if "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$USER_DUMP" --stringfile "$BAD_STRINGS" \\
+        --outputfile "$BAD_OUTPUT" >"$TEST_TMP/malformed.out" 2>&1; then
+        echo "FAIL: malformed string dump was accepted" >&2
+        exit 1
+fi
+if [ -e "$BAD_OUTPUT" ]; then
+        echo "FAIL: malformed input left a partial output file" >&2
+        exit 1
+fi
+
 # Existing output must be rejected without changing its contents.
 EXISTING_OUTPUT="$TEST_TMP/do not overwrite.sh"
 printf 'keep this exact content\n' > "$EXISTING_OUTPUT" || exit 1
