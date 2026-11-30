@@ -662,7 +662,11 @@ while [ "$#" -gt 0 ] ; do
                         shift 2;;
                 --)
                         shift
-                        if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ -n "$BINARY" ]; }; then
+                        if [ -n "$BINARY" ] && [ "$#" -gt 0 ]; then
+                                echo "[-] Unexpected extra argument: [$1]" >&2
+                                exit_error
+                        fi
+                        if [ "$#" -gt 1 ]; then
                                 echo "[-] Unexpected extra argument: [$2]" >&2
                                 exit_error
                         fi
