@@ -189,6 +189,27 @@ if ! grep -Fq "I'm a super critical and private script !" "$ANNOTATED_OUTPUT"; t
         exit 1
 fi
 
+# A longer call target sharing the ARC4 address as a prefix is not an ARC4 call.
+PREFIX_DUMP="$TEST_TMP/prefix-collision disassembly.txt"
+PREFIX_OUTPUT="$TEST_TMP/recovered after prefix collision.sh"
+{
+        printf '  000000: mov DWORD PTR [rsp+0x4],0x10\\n'
+        printf '  000001: mov edi,0xdead00\\n'
+        printf '  000002: call %sf\\n' "$ARC4_OFFSET"
+        cat "$USER_DUMP"
+} > "$PREFIX_DUMP" || exit 1
+if ! "$SCRIPT" "$FIXTURE_COPY" --dumpfile "$PREFIX_DUMP" \
+        --stringfile "$USER_STRINGS" --outputfile "$PREFIX_OUTPUT" \
+        >"$TEST_TMP/prefix-collision.out" 2>&1; then
+        cat "$TEST_TMP/prefix-collision.out" >&2
+        echo "FAIL: prefix-collision call confused ARC4 argument extraction" >&2
+        exit 1
+fi
+if ! grep -Fq "I'm a super critical and private script !" "$PREFIX_OUTPUT"; then
+        echo "FAIL: prefix-collision disassembly recovered incorrect source" >&2
+        exit 1
+fi
+
 # Intel-syntax disassembly is another supported GNU objdump presentation.
 INTEL_DUMP="$TEST_TMP/intel syntax dump.txt"
 INTEL_OUTPUT="$TEST_TMP/recovered from intel syntax.sh"
