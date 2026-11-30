@@ -108,6 +108,10 @@ if ! grep -Fq "I'm a super critical and private script !" "$OUTPUT"; then
         echo "FAIL: recovered source does not contain expected fixture text" >&2
         exit 1
 fi
+if ! cmp -s "$ROOT/sample/test.sh" "$OUTPUT"; then
+        echo "FAIL: recovered source differs from the original fixture byte-for-byte" >&2
+        exit 1
+fi
 if [ ! -s "$FIXTURE_COPY" ]; then
         echo "FAIL: input fixture was modified or removed" >&2
         exit 1
