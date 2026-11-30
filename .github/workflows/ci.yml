@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install ShellCheck
         run: |
@@ -30,9 +30,11 @@ jobs:
           bash -n release/unshc-0.8.sh
 
       - name: ShellCheck report (warnings are advisory for now)
-        continue-on-error: true
         run: |
-          shellcheck --external-sources --severity=warning latest/unshc.sh
+          shellcheck --external-sources --severity=warning latest/unshc.sh || status=$?
+          if [ "${status:-0}" -gt 1 ]; then
+            exit "$status"
+          fi
 
       - name: Block on ShellCheck errors
         run: |
