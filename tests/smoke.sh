@@ -51,6 +51,29 @@ fi
 TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/unshc-tests.XXXXXX") || exit 1
 trap 'rm -rf -- "$TEST_TMP"' EXIT
 
+# Missing rm must be detected before allocating a private temporary directory.
+NO_RM_BIN="$TEST_TMP/no-rm-bin"
+NO_RM_TMP="$TEST_TMP/no-rm-tmp"
+mkdir -- "$NO_RM_BIN" "$NO_RM_TMP" || exit 1
+for dependency in objdump grep cut uniq sort gcc wc awk sed tr head tail mktemp chmod getopt mv; do
+        dependency_path=$(command -v "$dependency") || exit 1
+        ln -s -- "$dependency_path" "$NO_RM_BIN/$dependency" || exit 1
+done
+if PATH="$NO_RM_BIN" TMPDIR="$NO_RM_TMP" "$SCRIPT" "$INPUT" \
+        >"$TEST_TMP/missing-rm.out" 2>&1; then
+        echo "FAIL: script ran when required rm command was missing" >&2
+        exit 1
+fi
+if ! grep -Fq 'required command not found: rm' "$TEST_TMP/missing-rm.out"; then
+        cat "$TEST_TMP/missing-rm.out" >&2
+        echo "FAIL: missing rm did not produce the expected diagnostic" >&2
+        exit 1
+fi
+if compgen -G "$NO_RM_TMP/unshc.*" >/dev/null; then
+        echo "FAIL: script allocated a temporary directory before checking rm" >&2
+        exit 1
+fi
+
 # Exercise the actual generated key() implementation across 256-byte boundaries.
 KEY_TEST_C="$TEST_TMP/key-boundary-test.c"
 KEY_TEST_BIN="$TEST_TMP/key-boundary-test"
