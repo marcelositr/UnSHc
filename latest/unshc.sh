@@ -431,7 +431,6 @@ static char tst2 [] = "$VAR_TST2";
 static char chk2 [] = "$VAR_CHK2";
 static char pswd [] = "$VAR_PSWD";
 
-#define      hide_z     4096
 
 /* rtc.c */
 
