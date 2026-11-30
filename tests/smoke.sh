@@ -155,19 +155,6 @@ for empty_option in --arc4 --dumpfile --stringfile --outputfile; do
         fi
 done
 
-for empty_option in --arc4 --dumpfile --stringfile --outputfile; do
-        empty_option_log="$TEST_TMP/empty-${empty_option#--}.out"
-        if "$SCRIPT" "$empty_option" "" "$INPUT" >"$empty_option_log" 2>&1; then
-                echo "FAIL: empty value for $empty_option was accepted" >&2
-                exit 1
-        fi
-        if ! grep -Fq "Empty value for option: [$empty_option]" "$empty_option_log"; then
-                echo "FAIL: empty value for $empty_option produced the wrong diagnostic" >&2
-                cat "$empty_option_log" >&2
-                exit 1
-        fi
-done
-
 if "$SCRIPT" --arc4 '00000000000000000' "$INPUT" >"$TEST_TMP/oversized-offset.out" 2>&1; then
         echo "FAIL: oversized ARC4 offset was accepted" >&2
         exit 1
