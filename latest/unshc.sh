@@ -31,9 +31,11 @@ unset GETOPT_COMPATIBLE POSIXLY_CORRECT
 # Updated: Yann CAM v0.8 - yann.cam@gmail.com | www.asafety.fr
 #  01/23/17 - v0.8
 #  -- Adjust grep for retrieve PWD_SIZE in OBJDUMP to ignore movb instruction (https://github.com/yanncam/UnSHc/issues/12)
-# Development baseline: 0.9.0-dev
-#  30/11/26 - v0.9.0-dev
-#  -- Development copy with hardened parsing, validation, and output handling.
+# Development baseline: Marcelo Trindade 0.9.0-dev - marcelost@riseup.net | www.devnux.com.br
+#  12/01/26 - v0.9.0-dev
+#  -- Modernized version with improved parsing, input validation,
+#     error handling, and safe output management.
+#  -- Original v0.8 source preserved in release/0.8/.
 ###################
 # Tested on :
 #  Ubuntu 14.04.3 LTS x86_64

@@ -1,110 +1,116 @@
 # UnSHc
+UnSHc - How to decrypt SHc *.sh.x encrypted file ?
 
-UnSHc is a Bash-based utility for recovering the original shell source from
-legacy SHc-encrypted `.sh.x` binaries.
+# Please note
 
-It is intended for analysis and recovery of binaries you are authorized to
-inspect. It is not a general-purpose decompiler and does not support every
-SHc version or every architecture.
+I will not decrypt any file for people.
+Issues on GitHub are only to discuss about bug and/or improvement of the tool "UnSHc".
 
-## Compatibility
+**Due to the many problems since shc 4.0.3, there seems to be a need for clarification. In shc 4.0.3 many structural changes have been incorporated, so that shc now makes use of various security mechanisms provided by the linux-kernel itself. Therefore, it is now almost impossible to extract the original shell script at all with current UnSHc version, if the new shc version was used. This requires a more in-depth approach, which means that a modified bash or a modified linux-kernel is needed to bypass the security measures.**
 
-The extraction logic targets the classic SHc binary layout used by older
-releases. The repository's automated functional test uses the bundled
-SHc 3.8.9b ELF fixture on x86-64, with both the default GNU `objdump`
-disassembly and Intel-syntax disassembly.
+If you think you have found a bug, please provide me the encrypted file ***AND the unencrypted file corresponding***. Without these two files I can't reverse it and analyze it.
+Add some information about the architecture where the encrypted file has been created (what linux distribution and version, what architecture x86 or x64, etc.).
 
-This test does **not** establish compatibility with every SHc build, compiler,
-linker, architecture, or operating system. In particular, SHc 4.0.3 introduced
-substantial structural and kernel-assisted security changes; binaries produced
-with that generation are not currently supported by this extraction method.
+***All others "file decryption issues" will be closed directly.***
 
-The historical project also has separate architecture-specific variants:
-- [UnSHc-MIPS](https://github.com/fffonion/UnSHc-MIPS)
-- [UnSHc-ARM](https://github.com/cliffalbert/UnSHc-arm)
+# SHc review
 
-## Requirements
+SHc (SHell compiler) is a fabulous tool created and maintained by Francisco Javier Rosales Garcia (http://www.datsi.fi.upm.es/~frosal/).
+This tool protect any shell script with encryption (ARC4).
 
-- GNU/Linux
-- Bash 4 or newer
-- GNU Binutils (`objdump`)
-- GCC
-- Standard command-line utilities: GNU `grep`, GNU Coreutils, GNU `sed`,
-  `awk`, and `getopt` from util-linux.
-
-The script checks for its required commands before processing an input file.
-
-## Usage
-
-```text
-./latest/unshc.sh [OPTIONS] <file.sh.x>
-
-Options:
-  -h, --help                 Show help
-  -a, --arc4 OFFSET          Specify the ARC4 call offset (hex, without 0x)
-  -d, --dumpfile FILE        Use an existing objdump disassembly
-  -s, --stringfile FILE      Use an existing objdump string dump
-  -o, --outputfile FILE      Set the recovered source output path
+```shell
+wget -q http://www.datsi.fi.upm.es/~frosal/sources/shc-3.8.9.tgz
+tar zxvf shc-3.8.9.tgz
+cd shc-3.8.9
+make
 ```
 
-Examples:
+# How to use SHc ?
 
-Recover source using automatically generated dumps:
-
-```sh
-./latest/unshc.sh sample/test.sh.x
+```shell
+root@server:~/shc/shc-3.8.9# shc -h
+shc Version 3.8.9, Generic Script Compiler
+shc Copyright (c) 1994-2012 Francisco Rosales <frosal@fi.upm.es>
+shc Usage: shc [-e date] [-m addr] [-i iopt] [-x cmnd] [-l lopt] [-rvDTCAh] -f script
+-e %s Expiration date in dd/mm/yyyy format [none]
+-m %s Message to display upon expiration [&quot;Please contact your provider&quot;]
+-f %s File name of the script to compile
+-i %s Inline option for the shell interpreter i.e: -e
+-x %s eXec command, as a printf format i.e: exec('%s',@ARGV);
+-l %s Last shell option i.e: --
+-r Relax security. Make a redistributable binary
+-v Verbose compilation
+-D Switch ON debug exec calls [OFF]
+-T Allow binary to be traceable [no]
+-C Display license and exit
+-A Display abstract and exit
+-h Display help and exit
+Environment variables used:
+Name Default Usage
+CC cc C compiler command
+CFLAGS C compiler flags
+Please consult the shc(1) man page.
 ```
 
-Choose an explicit output path:
+Encrypted shell script are named "*.sh.x" by default.
 
-```sh
-./latest/unshc.sh sample/test.sh.x --outputfile recovered.sh
+UnSHc is a tool to reverse the encryption of any SHc encrypted *.sh.x script.
+
+# How to use UnSHc ?
+
+```shell
+[root@server:~/unshc]$ ./unshc.sh -h
+ _   _       _____ _   _
+| | | |     /  ___| | | |
+| | | |_ __ \ `--.| |_| | ___
+| | | | '_ \ `--. \  _  |/ __|
+| |_| | | | /\__/ / | | | (__
+ \___/|_| |_\____/\_| |_/\___|
+
+--- UnSHc - The shc decrypter.
+--- Version: 0.6
+------------------------------
+UnSHc is used to decrypt script encrypted with SHc
+Original idea from Luiz Octavio Duarte (LOD)
+Updated and modernized by Yann CAM
+- SHc   : [http://www.datsi.fi.upm.es/~frosal/]
+- UnSHc : [https://www.asafety.fr/unshc-the-shc-decrypter/]
+------------------------------
+
+[*] Usage : ./unshc.sh [OPTIONS] <file.sh.x>
+         -h | --help                          : print this help message
+         -a OFFSET | --arc4 OFFSET            : specify the arc4() offset arbitrarily (without 0x prefix)
+         -d DUMPFILE | --dumpfile DUMPFILE    : provide an object dump file (objdump -D script.sh.x > DUMPFILE)
+         -s STRFILE | --stringfile STRFILE    : provide a string dump file (objdump -s script.sh.x > STRFILE)
+         -o OUTFILE | --outputfile OUTFILE    : indicate the output file name
+
+[*] e.g :
+        ./unshc.sh script.sh.x
+        ./unshc.sh script.sh.x -o script_decrypted.sh
+        ./unshc.sh script.sh.x -a 400f9b
+        ./unshc.sh script.sh.x -d /tmp/dumpfile -s /tmp/strfile
+        ./unshc.sh script.sh.x -a 400f9b -d /tmp/dumpfile -s /tmp/strfile -o script_decrypted.sh
 ```
 
-Provide dumps generated separately:
+UnSHc can only decrypt SHc encrypted file on **X86/x64** architecture.
 
-```sh
-objdump -D sample/test.sh.x > disassembly.txt
-objdump -s sample/test.sh.x > strings.txt
-./latest/unshc.sh sample/test.sh.x --dumpfile disassembly.txt \
-  --stringfile strings.txt --outputfile recovered.sh
-```
+* Demonstration in video : 
+    * https://www.youtube.com/watch?v=tmHVhMuG-Vg
+* SHc (in french) : 
+    * https://www.asafety.fr/prog-and-dev/bashshunix-shc-le-compilateur-et-protecteur-de-script-shell/
+* UnSHc (in french) : 
+    * https://www.asafety.fr/unshc-the-shc-decrypter/
+    
+# UnSHc-MIPS
 
-The default output name is derived from the input name by removing the
-`.sh.x` suffix and appending `.sh`. Existing output paths are not
-overwritten.
+Thanks to @fffonion, a dedicated version of UnSHc has been released targeting SHc encrypted file on MIPS architecture.
+This **UnSHc-MIPS** version is available here : https://github.com/fffonion/UnSHc-MIPS
 
-UnSHc compiles and runs a temporary C decryption engine generated from the
-extracted binary data. The recovered shell source is written as output; it is
-not executed by that engine. Treat unknown input binaries and supplied dump
-files as untrusted, and perform analysis in an appropriately isolated
-environment.
+Thank you again for your work and contribution !
 
-## Development
+# UnSHc-ARM
 
-The active modernization work takes place on the
-`work/unshc-modernization` branch. The original 0.8 implementation is
-preserved in `release/unshc-0.8.sh`; historical snapshots remain under
-`release/`.
+Thanks to @cliffalbert, a dedicated version of UnSHc has been released targeting SHc encrypted file on ARM architecture.
+This **UnSHc-ARM** version is available here : https://github.com/cliffalbert/UnSHc-arm
 
-Run the local checks with:
-
-```sh
-bash -n latest/unshc.sh
-bash -n release/unshc-0.8.sh
-bash -n tests/smoke.sh
-shellcheck --external-sources --severity=warning latest/unshc.sh tests/smoke.sh
-bash tests/smoke.sh
-```
-
-The GitHub Actions workflow runs these checks on pushes to `master` and
-`work/**` branches, and on pull requests.
-
-## Background
-
-SHc (Shell Script Compiler) was created by Francisco Javier Rosales Garcia.
-UnSHc is based on the original recovery work by Luiz Otavio Duarte (LOD),
-with later updates by Yann CAM.
-
-- [SHc project](http://www.datsi.fi.upm.es/~frosal/)
-- [Original UnSHc project page](https://www.asafety.fr/unshc-the-shc-decrypter/)
+Thank you again for your work and contribution !
