@@ -27,7 +27,7 @@ jobs:
       - name: Check Bash syntax
         run: |
           bash -n latest/unshc.sh
-          bash -n release/unshc-0.8.sh
+          bash -n release/0.8/unshc-v0.8.sh
           bash -n tests/smoke.sh
 
       - name: ShellCheck (warnings and errors are blocking)
@@ -39,4 +39,4 @@ jobs:
       - name: Verify version labels
         run: |
           grep -Fqx 'VERSION="0.9.0-dev"' latest/unshc.sh
-          grep -Fqx 'VERSION="0.8"' release/unshc-0.8.sh
+          grep -Fqx 'VERSION="0.8"' release/0.8/unshc-v0.8.sh
