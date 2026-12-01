@@ -16,6 +16,7 @@ if ! grep -Eq '^[[:space:]]*KEY_ADDR=\$\{KEY_ADDR,,\}$' "$SCRIPT" || ! grep -Eq 
         exit 1
 fi
 
+	# shellcheck disable=SC2016
 for check in 'Extracted password size representation is too large.' \
         'Extracted password size is outside the supported range.' \
         'Extracted password data is incomplete or malformed.' \

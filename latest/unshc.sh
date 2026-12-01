@@ -162,9 +162,10 @@ function generate_dump() {
 function extract_arc4_call_addr(){
 	TAILNUMBER=$1
 	# Extract only the direct call target. Symbol annotations may contain other hex values.
+	# shellcheck disable=SC2016
 	CALLADDRS=$("$GREP" -iEo "(^|[[:space:]])call[q]?[[:space:]]+\\*?(0[xX])?[[:xdigit:]]{6,}" -- "$DUMPFILE" | "$GREP" -Eo "[[:xdigit:]]{6,}" | tr "[:upper:]" "[:lower:]" | "$SORT" | "$UNIQ" -c | "$AWK" '$1 == 14 { print $2 }' | LC_ALL=C "$SORT")
-	TAILMAX=`wc -l <<< "$CALLADDRS"`
-        CALLADDR=$(echo $CALLADDRS | $SED "s/ /\n/g" | $TAIL -n $TAILNUMBER | $HEAD -n 1)
+	TAILMAX=$(wc -l <<< "$CALLADDRS")
+        CALLADDR=$(printf '%s\n' "$CALLADDRS" | "$TAIL" -n "$TAILNUMBER" | "$HEAD" -n 1)
         if [[ -z "$CALLADDR" || $TAILNUMBER -gt $TAILMAX ]]; then
            echo "[-] Unable to define arc4() call address..."
            exit_error
@@ -191,7 +192,7 @@ function extract_variables_from_binary(){
                         echo "[-] Ambiguous ARC4 argument addresses: more than 14 candidates." >&2
                         return 1
                 fi
-                i=$(($i + 1))
+                i=$((i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Unable to extract addresses of 14 arc4 args with ARC4 address call [0x$CALLADDR]..."
                         return 1
@@ -209,7 +210,7 @@ function extract_variables_from_binary(){
                         echo "[-] Ambiguous ARC4 argument sizes: more than 14 candidates." >&2
                         return 1
                 fi
-                i=$(($i + 1))
+                i=$((i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Unable to extract sizes of 14 arc4 args with ARC4 address call [0x$CALLADDR]..."
                         return 1
@@ -275,25 +276,26 @@ function extract_variables_from_binary(){
         #
 
         # Key is the address with the variable content.
-        KEY=$(echo $i | $CUT -d 'x' -f 2)
+        KEY=$(printf '%s\n' "$i" | "$CUT" -d 'x' -f 2)
 
         # A 2 bytes variable (NBYTES > 0) can be found like this: (in STRINGFILE)
         # ---------------X
         # X---------------
         #
         # So we need 2 lines from STRINGFILE to make it all correct. So:
-        NLINES=$(( ($NBYTES / 16) +2 ))
+        NLINES=$((NBYTES / 16 + 2))
 
         # All line in STRINGFILE starts from 0 to f. So LASTBIT tells me the index in the line to start recording.
-        let LASTBYTE="0x${KEY:$((${#KEY}-1))}"
+        LASTBYTE=$((16#${KEY: -1}))
 
         # Grep all lines needed from STRINGFILE, merge lines.
-        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " -- "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
+        # shellcheck disable=SC2016
+        STRING=$( $GREP -A $((NLINES - 1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " -- "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
 
         # Change string to begin in the line index.
-        STRING=${STRING:$((2*$LASTBYTE))}
+	STRING=${STRING:$((2 * LASTBYTE))}
         # Cut the string to the number off bytes of the variable.
-        STRING=${STRING:0:$(($NBYTES_VALUE * 2))}
+        STRING=${STRING:0:$((NBYTES_VALUE * 2))}
         if [[ ! "$STRING" =~ ^[[:xdigit:]]+$ ]] || [ "${#STRING}" -ne "$((NBYTES_VALUE * 2))" ]; then
                 echo "[-] Extracted ARC4 argument data is incomplete or malformed." >&2
                 return 1
@@ -303,7 +305,7 @@ function extract_variables_from_binary(){
         # We need to convert to a \x??\x?? structure so:
         FINALSTRING=""
         for ((i = 0; i < $((${#STRING} /2 )); i++)); do
-                        FINALSTRING="${FINALSTRING}\x${STRING:$(($i * 2)):2}"
+                        FINALSTRING="${FINALSTRING}\x${STRING:$((i * 2)):2}"
         done
 
         define_variable
@@ -345,7 +347,7 @@ function define_variable() {
    13)  VAR_CHK2=$FINALSTRING
                 VAR_CHK2_Z=$NBYTES;;
    esac
-   j=$(($j + 1))
+   j=$((j + 1))
 }
 
 
@@ -367,7 +369,7 @@ function extract_password_from_binary(){
                 # Adjust these two next line to grep right addr & size value (depending on your architecture)
                 KEY_ADDR=$("$GREP" -iB 3 -m 1 -E '(^|[[:space:]])call[q]?[[:space:]]' "$CALLFILE" | "$GREP" -i mov | "$GREP" -oEi "0[xX][[:xdigit:]]{6,}" | "$HEAD" -n 1)
                 KEY_SIZE=$("$GREP" -iB 3 -m 1 -E '(^|[[:space:]])call[q]?[[:space:]]' "$CALLFILE" | "$GREP" -i mov | "$GREP" -iv "$KEY_ADDR" | "$GREP" -iv movb | "$GREP" -oEi "0[xX][[:xdigit:]]+" | "$HEAD" -n 1)
-                i=$(($i + 1))
+                i=$((i + 1))
                 if [ $i -eq 10 ]; then
                         echo "[-] Error, function call previous first call of arc4() hasn't been identified..."
                         exit_error
@@ -394,13 +396,14 @@ function extract_password_from_binary(){
 
         KEY=$(echo "$KEY_ADDR" | "$CUT" -d "x" -f 2)
         # Like the other NLINES
-        NLINES=$(( ($KEY_SIZE / 16) +2 ))
+        NLINES=$((KEY_SIZE / 16 + 2))
         # Like the other LASTBYTE
         LASTBYTE="0x${KEY:$((${#KEY}-1))}"
         # Extract PWD from STRINGFILE
-        STRING=$( $GREP -A $(($NLINES-1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " -- "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
-        STRING=${STRING:$((2*$LASTBYTE))}
-        STRING=${STRING:0:$(($KEY_SIZE_VALUE * 2))}
+        # shellcheck disable=SC2016
+        STRING=$( $GREP -A $((NLINES - 1)) -E "^ ${KEY:0:$((${#KEY}-1))}0 " -- "$STRINGFILE" | $AWK '{ print $2$3$4$5}' | $TR '\n' 'T' | $SED -e "s:T::g")
+        STRING=${STRING:$((2 * LASTBYTE))}
+        STRING=${STRING:0:$((KEY_SIZE_VALUE * 2))}
         if [[ ! "$STRING" =~ ^[[:xdigit:]]+$ ]] || [ "${#STRING}" -ne "$((KEY_SIZE_VALUE * 2))" ]; then
                 echo "[-] Extracted password data is incomplete or malformed." >&2
                 exit_error
@@ -408,7 +411,7 @@ function extract_password_from_binary(){
         # Encode / rewrite PWD in the \x??\x?? format
         FINALSTRING=""
         for ((i=0;i<$((${#STRING} /2 ));i++)); do
-                FINALSTRING="${FINALSTRING}\x${STRING:$(($i * 2)):2}"
+                FINALSTRING="${FINALSTRING}\x${STRING:$((i * 2)):2}"
         done
         VAR_PSWD=$FINALSTRING
 }
@@ -741,7 +744,7 @@ if [ -z "$CALLADDR" ]; then
                 if extract_variables_from_binary; then
                         FOUND_ARC4=1
                 else
-                        c=$(($c + 1))
+                        c=$((c + 1))
                 fi
         done
 else
