@@ -233,15 +233,16 @@ function exit_usage(){
 }
 
 function banner(){
-        echo "•   • •   •  •••• •   •  •••  "
-        echo "•   • ••  • •     •   • •     "
-        echo "•   • • • •  •••  ••••• •     "
-        echo "•   • •  ••     • •   • •     "
-        echo " •••  •   • ••••  •   •  •••  "
+		echo
+		echo "    •   • •   •  •••• •   •  •••  "
+        echo "    •   • ••  • •     •   • •     "
+        echo "    •   • • • •  •••  ••••• •     "
+        echo "    •   • •  ••     • •   • •     "
+        echo "     •••  •   • ••••  •   •  •••  "
         echo
         echo "UnSHc - SHc Script Decryptor"
         echo "Version: $VERSION"
-        echo 
+        echo
         echo "Independent development project."
         echo "A static recovery tool for SHc-encrypted scripts."
 		echo

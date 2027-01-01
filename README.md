@@ -1,12 +1,38 @@
-```
-•   • •   •  •••• •   •  •••
-•   • ••  • •     •   • •
-•   • • • •  •••  ••••• •
-•   • •  ••     • •   • •
- •••  •   • ••••  •   •  •••
-```
-
 # UnSHc — SHc Script Decryptor
+
+```
+    •   • •   •  •••• •   •  •••  
+    •   • ••  • •     •   • •     
+    •   • • • •  •••  ••••• •     
+    •   • •  ••     • •   • •     
+     •••  •   • ••••  •   •  •••  
+
+UnSHc - SHc Script Decryptor
+Version: 1.0.0
+
+Independent development project.
+A static recovery tool for SHc-encrypted scripts.
+
+https://github.com/marcelositr/UnSHc
+------------------------------
+
+[*] Usage : ./src/unshc.sh [OPTIONS] <file.sh.x>
+         -h | --help                          : print this help message
+         --version                            : print the version and exit
+         -a OFFSET | --arc4 OFFSET            : specify the arc4() offset arbitrarily (without 0x prefix)
+         -d DUMPFILE | --dumpfile DUMPFILE    : provide an object dump file (objdump -D script.sh.x > DUMPFILE)
+         -s STRFILE | --stringfile STRFILE    : provide a string dump file (objdump -s script.sh.x > STRFILE)
+         -o OUTFILE | --outputfile OUTFILE    : indicate the output file name
+
+[*] e.g : 
+        ./src/unshc.sh script.sh.x
+        ./src/unshc.sh script.sh.x -o script_decrypted.sh
+        ./src/unshc.sh script.sh.x -a 400f9b
+        ./src/unshc.sh script.sh.x -d /tmp/dumpfile -s /tmp/strfile
+        ./src/unshc.sh script.sh.x -a 400f9b -d /tmp/dumpfile -s /tmp/strfile -o script_decrypted.sh
+[*] Options may follow the input file; long options accept --opt=value.
+[*] Long-option abbreviation is not supported; a repeated value option is an error.
+```
 
 UnSHc recovers the original shell script from a binary produced by
 [SHc](https://github.com/neurobin/shc), the shell script compiler that
