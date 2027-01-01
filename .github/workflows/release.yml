@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, attest and publish release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install contract tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            bash binutils gcc libc6-dev util-linux coreutils diffutils gawk
+
+      - name: Check tag matches script version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n 's/^VERSION="\(.*\)"$/\1/p' src/unshc.sh)
+          test -n "$version"
+          test "$TAG_NAME" = "v${version}"
+          grep -Eq "^## ${version}( |$)" CHANGELOG.md
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Run full smoke suite
+        run: |
+          chmod +x src/unshc.sh
+          bash tests/smoke.sh
+
+      - name: Package tarball and checksums
+        run: |
+          staging="unshc-${VERSION}"
+          mkdir -p "dist/${staging}"
+          cp -r src docs "dist/${staging}/"
+          cp README.md LICENSE CHANGELOG.md "dist/${staging}/"
+          tar -czf "dist/unshc-${VERSION}.tar.gz" -C dist "$staging"
+          rm -rf "dist/${staging}"
+          cd dist
+          sha256sum "unshc-${VERSION}.tar.gz" > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Extract release notes from CHANGELOG
+        run: |
+          awk -v version="$VERSION" '
+            $0 ~ "^## " version "( |$)" { capture = 1; next }
+            capture && /^## / { exit }
+            capture { print }
+          ' CHANGELOG.md > dist/RELEASE_NOTES.md
+          test -s dist/RELEASE_NOTES.md
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/unshc-${{ env.VERSION }}.tar.gz
+            dist/SHA256SUMS
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG_NAME" \
+            "dist/unshc-${VERSION}.tar.gz" \
+            dist/SHA256SUMS \
+            --title "UnSHc ${VERSION}" \
+            --notes-file dist/RELEASE_NOTES.md

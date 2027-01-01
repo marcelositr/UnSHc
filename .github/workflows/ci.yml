@@ -1,0 +1,155 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - "dev/**"
+      - "contrib/**"
+      - "work/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    name: Fast checks (syntax, ShellCheck, mode, version)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends shellcheck
+          shellcheck --version
+
+      - name: Check Bash syntax
+        run: |
+          bash -n src/unshc.sh
+          bash -n tests/smoke.sh
+
+      - name: ShellCheck (warning and above are blocking)
+        run: shellcheck --external-sources --severity=warning src/unshc.sh tests/smoke.sh
+
+      - name: Check executable mode is 100755
+        run: |
+          mode=$(git ls-tree HEAD src/unshc.sh | awk '{print $1}')
+          echo "src/unshc.sh mode: $mode"
+          test "$mode" = "100755"
+          test -x src/unshc.sh
+
+      - name: Check version coherence (script vs CHANGELOG)
+        run: |
+          version=$(sed -n 's/^VERSION="\(.*\)"$/\1/p' src/unshc.sh)
+          test -n "$version"
+          echo "script version: $version"
+          grep -Eq "^## ${version}( |$)" CHANGELOG.md
+          test "$(./src/unshc.sh --version)" = "UnSHc ${version}"
+
+  zizmor:
+    name: Workflow security audit (zizmor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Audit workflows with zizmor
+        uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
+        with:
+          advanced-security: false
+          annotations: true
+          persona: regular
+
+  distros:
+    name: Smoke on ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Debian trixie
+            image: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+          - name: Ubuntu 24.04
+            image: ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+          - name: Fedora
+            image: fedora:latest@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+          - name: Arch Linux
+            image: archlinux:latest@sha256:2ae190ae22928877ca9c8c3b6f4843db3462597fea2c376958402e05715f731c
+          - name: openSUSE Tumbleweed
+            image: opensuse/tumbleweed:latest@sha256:a86602117460daa69505b8b9f5ceb6c77c2b0f4a5b8b4cf040c476af457bff03
+          - name: Alpine (GNU userland on musl)
+            image: alpine:latest@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install contract tools
+        env:
+          DISTRO: ${{ matrix.name }}
+        run: |
+          case "$DISTRO" in
+            "Debian trixie"|"Ubuntu 24.04")
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install --yes --no-install-recommends \
+                bash binutils gcc libc6-dev coreutils diffutils gawk util-linux
+              update-alternatives --set awk /usr/bin/gawk
+              ;;
+            "Fedora")
+              dnf install --assumeyes bash binutils gcc coreutils diffutils gawk
+              ;;
+            "Arch Linux")
+              pacman -Sy --noconfirm bash binutils gcc coreutils diffutils gawk
+              ;;
+            "openSUSE Tumbleweed")
+              zypper --non-interactive install \
+                bash binutils gcc coreutils diffutils gawk
+              ;;
+            "Alpine (GNU userland on musl)")
+              apk add --no-cache \
+                bash binutils gcc coreutils diffutils gawk musl-dev
+              ;;
+            *)
+              echo "unknown distro: $DISTRO" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Show tool versions
+        run: |
+          bash --version | head -1
+          objdump --version | head -1
+          gcc --version | head -1
+          awk --version | head -1
+          readlink -f "$(command -v awk)"
+          command -v setsid
+
+      - name: Run full smoke suite
+        run: |
+          chmod +x src/unshc.sh
+          bash tests/smoke.sh
